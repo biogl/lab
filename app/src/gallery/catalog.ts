@@ -53,10 +53,13 @@ const placeholders: Item[] = PLACEHOLDER_GROUPS.flatMap(([type, n, tags]) =>
     title: "Component",
     category: tags[0],
     type,
-    caption: "Placeholder: one sentence that says what the component shows.",
+    caption: "Not released yet.",
     tags,
   })),
 );
+
+/** How many components are out. The placeholders do not count. */
+export const released = real.length;
 
 export const items: Item[] = real.length > 0 ? real : placeholders;
 

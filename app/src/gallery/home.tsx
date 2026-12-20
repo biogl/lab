@@ -1,7 +1,7 @@
 // The home page: a hero card, text on the left and the biogl symbol in giant grey cut by the right edge, then a
 // mosaic: the first component big, seven beside and under it, the green "View all" tile last. No sponsors and no testimonials.
 import { Link } from "./chrome.tsx";
-import { items } from "./catalog.ts";
+import { items, released } from "./catalog.ts";
 import { Card, ViewAll } from "./card.tsx";
 import { ArrowRight } from "./icons.tsx";
 import { Logo } from "./logo.tsx";
@@ -35,13 +35,13 @@ export function Home() {
       <section className="section showcase">
         <header className="section-head">
           <h2>Components</h2>
-          <p>Pick one, copy its file into your project and make it your own.</p>
+          <p>{released > 0 ? "Pick one, copy its file into your project and make it your own." : "The first components are on the way."}</p>
         </header>
         <div className="mosaic">
           {items.slice(0, 8).map((item) => (
             <Card key={item.name} item={item} />
           ))}
-          <ViewAll count={items.length} />
+          <ViewAll count={released} />
         </div>
       </section>
     </main>

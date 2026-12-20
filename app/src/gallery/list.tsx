@@ -2,7 +2,7 @@
 // the left (the type, the order) and one wall of cards. The filters live in the URL
 // (/components?type=loader&sort=az&page=2), so every link reopens the same view. Under the wall,
 // pages of PER_PAGE cards; the pager only shows when there is more than one page.
-import { groups, items } from "./catalog.ts";
+import { groups, items, released } from "./catalog.ts";
 import { Card } from "./card.tsx";
 import { ArrowRight, ChevronDown } from "./icons.tsx";
 import { go, useLocation } from "./router.ts";
@@ -63,9 +63,21 @@ export function List() {
       <header className="section-head">
         <h1>Components</h1>
         <p>
-          <b>{items.length} React components.</b>
-          <br />
-          Open one, try its settings, copy the code.
+          {released > 0 ? (
+            <>
+              <b>
+                {released} React {released === 1 ? "component" : "components"}.
+              </b>
+              <br />
+              Open one, try its settings, copy the code.
+            </>
+          ) : (
+            <>
+              <b>The first components are on the way.</b>
+              <br />
+              Each one will come with its settings and its code.
+            </>
+          )}
         </p>
       </header>
       <div className="filters">
@@ -76,7 +88,7 @@ export function List() {
           onChange={(v) => set("type", v, "all")}
         />
         <Filter label="Order" value={sort} options={[...SORTS]} onChange={(v) => set("sort", v, "featured")} />
-        <span className="filters-count">{String(matching.length).padStart(2, "0")}</span>
+        <span className="filters-count">{String(matching.filter((i) => i.spec).length).padStart(2, "0")}</span>
       </div>
       <div className="grid">
         {shown.map((item) => (

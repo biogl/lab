@@ -50,7 +50,7 @@ export function ViewAll({ count, className }: { count: number; className?: strin
       <span className="view-all-label">
         View all
         <br />
-        {count} components
+        {count > 1 ? `${count} components` : "components"}
       </span>
     </Link>
   );

@@ -1,7 +1,7 @@
 // ⌘K: a search palette over every component, opened from anywhere on the site.
 // Arrows move, Enter opens, Escape closes.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { typeLabel, items, matches } from "./catalog.ts";
+import { typeLabel, items, released, matches } from "./catalog.ts";
 import { Search } from "./icons.tsx";
 import { go } from "./router.ts";
 
@@ -114,9 +114,11 @@ export function Palette() {
             <kbd>↑</kbd>
             <kbd>↓</kbd> to move, <kbd>↵</kbd> to open
           </span>
-          <span>
-            {shown.length} of {items.length}
-          </span>
+          {released > 0 && (
+            <span>
+              {shown.length} of {items.length}
+            </span>
+          )}
         </div>
       </div>
     </div>
