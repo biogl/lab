@@ -7,10 +7,10 @@ import type { Problem } from "./output.ts";
 // (--trusted, from GitHub's author association), so no login is written here.
 const BOTS = ["dependabot[bot]"];
 
-const DEPENDENCY_FILES = ["package.json", "pnpm-lock.yaml"];
+const isDependencyFile = (f: string) => f === "package.json" || f === "pnpm-lock.yaml" || f.startsWith(".github/workflows/");
 
 export type Scope =
-  { ok: true; kind: "component"; component: string } | { ok: true; kind: "github" | "dependencies" } | { ok: false; errors: Problem[] };
+  { ok: true; kind: "component"; component: string } | { ok: true; kind: "repo" | "dependencies" } | { ok: false; errors: Problem[] };
 
 /** "dna/helix-unzip.tsx" and "cell/mitosis-loader/texture.webp" belong to a component; "README.md" does not. */
 export function componentOf(file: string): string | undefined {
@@ -20,14 +20,12 @@ export function componentOf(file: string): string | undefined {
   return `${category}/${entry}`;
 }
 
-/** trusted: the author is a member of the org. Only members (and the bot, for dependencies) touch more than a component. */
+/** trusted: the author is a member of the org. Only members (and the bot, for dependencies) change files outside the categories. */
 export function checkScope(input: { files: string[]; title: string; author: string; trusted?: boolean }): Scope {
   const { files, title, author, trusted = false } = input;
   if (files.length === 0) return { ok: false, errors: [{ code: "E_SCOPE", detail: "(no file changed)" }] };
-  if (trusted && files.every((f) => f.startsWith(".github/"))) return { ok: true, kind: "github" };
-  if (files.every((f) => DEPENDENCY_FILES.includes(f)) && (trusted || BOTS.includes(author))) {
-    return { ok: true, kind: "dependencies" };
-  }
+  if (BOTS.includes(author) && files.every(isDependencyFile)) return { ok: true, kind: "dependencies" };
+  if (trusted && !files.some((f) => Object.hasOwn(CATEGORIES, f.split("/")[0]))) return { ok: true, kind: "repo" };
 
   const outside = files.filter((f) => !componentOf(f));
   const components = [...new Set(files.map(componentOf).filter((c): c is string => !!c))];

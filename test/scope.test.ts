@@ -38,12 +38,20 @@ test("a title that does not name the component fails with E_PR_TITLE", () => {
   }
 });
 
-test("dependencies and .github are for members of the org (and the bot, for dependencies)", () => {
+test("files outside the categories are for members of the org (and the bot, for dependencies)", () => {
   const deps = { files: ["package.json", "pnpm-lock.yaml"], title: "Bump lab" };
   assert.deepEqual(checkScope({ ...deps, author: "dependabot[bot]" }), { ok: true, kind: "dependencies" });
-  assert.deepEqual(checkScope({ ...deps, author: "ada", trusted: true }), { ok: true, kind: "dependencies" });
+  assert.deepEqual(checkScope({ ...deps, author: "ada", trusted: true }), { ok: true, kind: "repo" });
   assert.deepEqual(codes(checkScope({ ...deps, author: "ada" })), ["E_SCOPE", "E_SCOPE"]);
   const workflow = { files: [".github/workflows/pr.yml"], title: "x" };
-  assert.deepEqual(checkScope({ ...workflow, author: "ada", trusted: true }), { ok: true, kind: "github" });
+  assert.deepEqual(checkScope({ ...workflow, author: "ada", trusted: true }), { ok: true, kind: "repo" });
   assert.deepEqual(codes(checkScope({ ...workflow, author: "ada" })), ["E_SCOPE"]);
+  assert.deepEqual(checkScope({ ...workflow, author: "dependabot[bot]" }), { ok: true, kind: "dependencies" });
+  assert.deepEqual(codes(checkScope({ files: ["README.md"], title: "x", author: "dependabot[bot]" })), ["E_SCOPE"]);
+  const docs = { files: ["README.md", "LICENSE", "tsconfig.json"], title: "Explain the collection" };
+  assert.deepEqual(checkScope({ ...docs, author: "ada", trusted: true }), { ok: true, kind: "repo" });
+  assert.deepEqual(codes(checkScope({ ...docs, author: "ada" })), ["E_SCOPE", "E_SCOPE", "E_SCOPE"]);
+  // A member's pull request does not mix a component with the rest either.
+  assert.deepEqual(codes(checkScope({ files: ["dna/a.tsx", "README.md"], title: "Add dna/a", author: "ada", trusted: true })), ["E_SCOPE"]);
+  assert.deepEqual(codes(checkScope({ files: ["dna/notes.md"], title: "x", author: "ada", trusted: true })), ["E_SCOPE"]);
 });
