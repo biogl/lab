@@ -1,0 +1,73 @@
+// lab check --browser: each bad component is broken in one way and must fail with that code alone,
+// in real browsers; the ok ones and the witness must pass. lab pack runs the same checks before it copies anything.
+// Skipped on a machine without Playwright's browsers; in CI it runs, or fails.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const here = import.meta.dirname;
+const lab = join(here, "..", "cli", "index.ts");
+
+const ready =
+  spawnSync(process.execPath, ["-e", "import('playwright').then(p=>p.webkit.launch()).then(b=>b.close())"], { cwd: here }).status === 0;
+const options = { skip: !ready && !process.env.CI && "Playwright browsers missing", timeout: 400_000 };
+
+const EXPECTED: Record<string, string[]> = {
+  "bad-canvas": ["E_BROWSER_SIZE"],
+  "bad-deaf": ["W_BROWSER_GESTURE", "W_BROWSER_GROUND"], // ink on a dark ground: it disappears too
+  "bad-empty": ["E_BROWSER_EMPTY"],
+  "bad-load": ["E_BROWSER_CRASH"],
+  "bad-shadow": ["E_BROWSER_CAPTURE"],
+  "bad-share": ["E_BROWSER_CAPTURE"],
+  "bad-slow": ["W_BROWSER_FPS"],
+  "bad-spin": ["E_BROWSER_CONSOLE", "E_BROWSER_MOTION", "E_BROWSER_NETWORK"],
+  "bad-tall": ["E_BROWSER_SIZE"],
+  "bad-touch": ["E_BROWSER_MOBILE"],
+  "ok-card": [],
+  "ok-webgl": [],
+};
+
+type Found = { code: string }[];
+
+test("the browser checks catch what the static checks cannot", options, () => {
+  const root = mkdtempSync(join(tmpdir(), "biogl-browser-"));
+  mkdirSync(join(root, "dna"));
+  copyFileSync(join(here, "witness", "dna", "helix-unzip.tsx"), join(root, "dna", "helix-unzip.tsx"));
+  for (const dir of [join(here, "browser-fixtures"), join(here, "browser-fixtures", "ok")])
+    for (const f of readdirSync(dir).filter((f) => f.endsWith(".tsx"))) copyFileSync(join(dir, f), join(root, "dna", f));
+  const r = spawnSync(process.execPath, [lab, "check", "--all", "--browser", "--json"], { cwd: root, encoding: "utf8" });
+  const { components } = JSON.parse(r.stdout) as { components: { name: string; errors: Found; warnings: Found }[] };
+  const found = Object.fromEntries(
+    components
+      .filter((c) => c.name !== "helix-unzip")
+      // A busy machine can slow any component down: the frame rate only counts for the one built slow.
+      .map((c) => {
+        const codes = [...c.errors, ...c.warnings].map((p) => p.code);
+        return [c.name, [...new Set(codes)].filter((k) => k !== "W_BROWSER_FPS" || c.name === "bad-slow").sort()];
+      }),
+  );
+  assert.equal(r.status, 1);
+  assert.deepEqual(found, EXPECTED);
+  const witness = components.find((c) => c.name === "helix-unzip")!;
+  assert.deepEqual(witness.errors, []);
+  assert.ok(!witness.warnings.some((w) => w.code === "W_BROWSER_GESTURE"), "the witness answers its gesture");
+});
+
+test("lab pack refuses a component the browsers refuse", options, () => {
+  const base = mkdtempSync(join(tmpdir(), "biogl-pack-browser-"));
+  mkdirSync(join(base, "workshop", "dna"), { recursive: true });
+  mkdirSync(join(base, "ui"));
+  copyFileSync(join(here, "browser-fixtures", "bad-empty.tsx"), join(base, "workshop", "dna", "bad-empty.tsx"));
+  const r = spawnSync(process.execPath, [lab, "pack", "dna/bad-empty", "--to", join(base, "ui"), "--json"], {
+    cwd: join(base, "workshop"),
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 1);
+  const [error] = JSON.parse(r.stdout).errors;
+  assert.equal(error.code, "E_PACK");
+  assert.match(error.detail, /E_BROWSER_EMPTY/);
+  assert.ok(!existsSync(join(base, "ui", "dna")));
+});

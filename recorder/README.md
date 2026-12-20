@@ -1,0 +1,1 @@
+Not built yet. The recorder will open a component in a pinned Docker image (Playwright, Chromium, ffmpeg), play its demo on a virtual clock, and write two files: the 1080 master and the 720 loop. The poster (the link preview) is already taken by `lab record`.

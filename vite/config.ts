@@ -1,0 +1,36 @@
+// Vite settings shared by lab dev and lab build.
+import { join } from "node:path";
+import react from "@vitejs/plugin-react";
+import type { InlineConfig } from "vite";
+import { ASSET_FOLDER_BYTES } from "../contract/index.ts";
+import { APP_ROOT, LAB_ROOT, biogl } from "./plugin.ts";
+
+export type Target = "dev" | "site" | "embed";
+
+export type ConfigOptions = {
+  base?: string;
+  embedUrl?: string;
+  outDir?: string;
+  port?: number;
+};
+
+export function viteConfig(target: Target, collection: string, opts: ConfigOptions = {}): InlineConfig {
+  const input: Record<string, string> | undefined =
+    target === "site"
+      ? { gallery: join(APP_ROOT, "index.html") }
+      : target === "embed"
+        ? { frame: join(APP_ROOT, "frame.html") }
+        : undefined;
+  // The built frame has an opaque origin: it may show its own files but not read them back, which the
+  // share image needs. So a component's images are written into its code.
+  const assetsInlineLimit = target === "embed" ? ASSET_FOLDER_BYTES : undefined;
+  return {
+    configFile: false,
+    root: APP_ROOT,
+    base: opts.base ?? "/",
+    logLevel: target === "dev" ? "info" : "warn",
+    plugins: [react(), biogl({ collection, embedUrl: opts.embedUrl ?? "" })],
+    server: { port: opts.port ?? 5210, fs: { allow: [LAB_ROOT, collection] } },
+    build: input ? { outDir: opts.outDir, emptyOutDir: true, rollupOptions: { input }, assetsInlineLimit } : undefined,
+  };
+}

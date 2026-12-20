@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>biogl</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // The theme is set before the first paint, so a light page never flashes dark.
+      try {
+        if (localStorage.getItem("biogl-theme") === "light") document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
+    <link rel="preload" href="/fonts/inter-biogl-text.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-biogl-titles.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="description" content="biogl is a free, open-source collection of React components." />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/gallery/main.tsx"></script>
+  </body>
+</html>

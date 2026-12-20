@@ -1,0 +1,65 @@
+html,
+body,
+#stage {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.scene {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.scene[data-still] * {
+  animation-play-state: paused !important;
+}
+
+.alone {
+  font:
+    14px/20px system-ui,
+    sans-serif;
+  padding: 24px;
+  color: #555;
+}
+
+/* the frame opened alone shows a whole page of the site: let it scroll and paint its background */
+html.alone-page,
+html.alone-page body,
+html.alone-page #stage {
+  height: auto;
+  overflow: visible;
+}
+
+/* a demo that crashed: one quiet line in the middle of the stage, and a way to start it again */
+.crashed {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font:
+    500 13px/20px system-ui,
+    sans-serif;
+  color: rgb(128 128 128);
+  text-align: center;
+}
+
+.crashed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.crashed button:hover {
+  color: rgb(160 160 160);
+}
