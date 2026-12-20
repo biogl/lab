@@ -1,6 +1,6 @@
 {
   "name": "@biogl/lab",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The tool behind biogl: check, preview, build and record components.",
   "keywords": [
     "react",
@@ -40,8 +40,8 @@
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p app/tsconfig.json",
     "test": "node --test \"test/*.test.ts\"",
-    "format": "prettier --write app bin cli contract recorder scripts test vite .github *.json README.md ARCHITECTURE.md SECURITY.md",
-    "format:check": "prettier --check app bin cli contract recorder scripts test vite .github *.json README.md ARCHITECTURE.md SECURITY.md"
+    "format": "prettier --write app bin cli contract recorder scripts test vite .github *.json README.md ARCHITECTURE.md CHANGELOG.md SECURITY.md",
+    "format:check": "prettier --check app bin cli contract recorder scripts test vite .github *.json README.md ARCHITECTURE.md CHANGELOG.md SECURITY.md"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

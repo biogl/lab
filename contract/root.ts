@@ -4,6 +4,7 @@ import { CATEGORIES } from "./categories.ts";
 export const ROOT_FILES = [
   ".gitignore",
   "AGENTS.md",
+  "CHANGELOG.md",
   "CONTRIBUTING.md",
   "LICENSE",
   "README.md",
