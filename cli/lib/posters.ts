@@ -1,0 +1,75 @@
+// The poster of a component: its frame at 1200 x 630, the size of a link preview (Open Graph, X card).
+// Taken in Chromium, 2 s after the component is ready, so an animated one is caught mid-motion.
+// The moment is not exact: two builds may give slightly different pictures.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createServer, preview } from "vite";
+import { viteConfig } from "../../vite/config.ts";
+import { loadPlaywright } from "./browser.ts";
+import type { Ground } from "../../contract/index.ts";
+
+export const POSTER = { width: 1200, height: 630 } as const;
+const SETTLE_MS = 2000;
+
+export type PosterTarget = { name: string; ground: Ground };
+
+/** Where the frames come from: the dev server on the sources (lab record), or the built frames
+ * (lab build, which runs in production mode, where the dev server does not render). */
+export type PosterSource = { built?: { dir: string; base: string } };
+
+/** Writes <dir>/<name>.png for each target. Returns the names it took, or null without a browser. */
+export async function takePosters(root: string, targets: PosterTarget[], dir: string, from: PosterSource = {}): Promise<string[] | null> {
+  if (targets.length === 0) return [];
+  const pw = await loadPlaywright();
+  if (!pw) return null;
+  // Chromium from Playwright, else the Chrome installed on the machine.
+  const browser = await pw.chromium.launch().catch(() => pw.chromium.launch({ channel: "chrome" }).catch(() => null));
+  if (!browser) return null;
+  let server: { close(): Promise<void>; resolvedUrls: { local: string[] } | null };
+  let frame: string;
+  if (from.built) {
+    server = await preview({
+      root,
+      base: from.built.base,
+      logLevel: "silent",
+      build: { outDir: from.built.dir },
+      preview: { port: 5291, strictPort: false, open: false },
+    });
+    frame = `${from.built.base}frame.html`;
+  } else {
+    const base = viteConfig("dev", root, { port: 5291 });
+    const dev = await createServer({ ...base, logLevel: "silent", server: { ...base.server, strictPort: false, hmr: false } });
+    await dev.listen();
+    server = dev;
+    frame = "/frame.html";
+  }
+  const origin = new URL(server.resolvedUrls?.local[0] ?? "http://localhost:5291/").origin;
+  mkdirSync(dir, { recursive: true });
+  const taken: string[] = [];
+  try {
+    for (const t of targets) {
+      const page = await browser.newPage({ viewport: POSTER, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+      try {
+        // The built frame runs only inside a parent page (else it shows the notice page), so the
+        // poster is taken the way the gallery shows it: in an iframe that fills the page.
+        const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}`;
+        await page.setContent(
+          `<style>html,body{margin:0;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100vh}</style>` +
+            `<script>window.__biogl=[];addEventListener("message",(e)=>window.__biogl.push(e.data));</script>` +
+            `<iframe src="${src}"></iframe>`,
+        );
+        await page.waitForFunction(() => (window as any).__biogl.some((m: any) => m?.type === "biogl:ready"), null, { timeout: 15000 });
+        await page.waitForTimeout(SETTLE_MS);
+        writeFileSync(join(dir, `${t.name}.png`), await page.screenshot({ type: "png" }));
+        taken.push(t.name);
+      } catch {
+        // no poster for this one: its page keeps the common image
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  return taken;
+}
