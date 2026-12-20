@@ -1,0 +1,4 @@
+The MIT license in LICENSE covers the code of this repository. It does not cover:
+
+- the biogl name and symbol, and the files in app/public/brand: see app/public/brand/README.md;
+- the Inter fonts in app/public/fonts, under the SIL Open Font License: see app/public/fonts/Inter-LICENSE.txt.
