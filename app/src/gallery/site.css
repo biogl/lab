@@ -1,0 +1,2496 @@
+/* The biogl site. Every value comes from tokens.css; this file only lays things out.
+   Breakpoints: 40em (640), 48em (768), 64em (1024). */
+
+/* ───────────── Base ───────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size-adjust: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: gray transparent;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+/* Skip to content: out of sight until the keyboard reaches it, then over the nav, top left. */
+.skip {
+  position: fixed;
+  top: var(--s-4);
+  left: var(--s-4);
+  z-index: var(--z-skip);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+kbd {
+  font: 500 0.6875rem/1 var(--font-sans);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--surface-3);
+  color: var(--ink-60);
+  box-shadow: inset 0 0 0 1px var(--ink-10);
+}
+
+/* Large surfaces get the smooth superellipse corner where the browser has it. */
+@supports (corner-shape: squircle) {
+  .hero,
+  .card,
+  .card-media,
+  .view-all,
+  .stage {
+    corner-shape: squircle;
+  }
+}
+
+/* A block that rises into place when the page opens (y 18 → 0, blur 4 → 0, 90 ms apart). */
+.rise {
+  animation: rise 700ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(4px);
+  }
+}
+
+/* ───────────── Type roles ───────────── */
+
+/* Text is Inter at opsz 14; titles are the Display cut (opsz 32) at 600, with the l with a tail. */
+html {
+  font-variation-settings: "opsz" 14;
+}
+
+.hero h1,
+.section-head h2,
+.card-title,
+.view-all-label,
+.group h2,
+.prose-head h1,
+.legal h2,
+.sheet-card h1,
+.part h2,
+.about h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: "opsz" 32;
+}
+
+/* ───────────── Lockup ───────────── */
+
+/* Inter 4 (rsms/inter, OFL, see /fonts/Inter-LICENSE.txt), frozen at wght 600 and opsz 32
+   (the Display cut), cut down to b i o g l, with the cv05 l (the l with a tail) in the cmap.
+   Made by scripts/make-wordmark-font.py; it only covers the word "biogl". */
+@font-face {
+  font-family: "biogl Inter";
+  src: url("/fonts/inter-biogl-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: block;
+  unicode-range: U+0062, U+0067, U+0069, U+006C, U+006F;
+}
+
+/* The lockup: symbol 1.3 times the type size, 0.32 em away, centred on the
+   word raised by 0.06 em, tracking -0.02 em done with margins. All in em: it scales with font-size. */
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: round(0.32em, 1px);
+  font-family: "biogl Inter", var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-strong);
+}
+
+.lockup svg {
+  height: 1.3em;
+  width: auto;
+  flex: none;
+}
+
+.lockup .word {
+  position: relative;
+  top: round(-0.06em, 1px);
+}
+
+.lockup .word span:not(:last-child) {
+  margin-right: -0.02em;
+}
+
+/* ───────────── Pills (nav, buttons) ───────────── */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: var(--nav-h);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: var(--relief), var(--lift);
+}
+
+/* ───────────── Nav ───────────── */
+
+.nav-wrap {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--s-5);
+  z-index: var(--z-nav);
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--page-pad);
+  pointer-events: none;
+}
+
+@media (min-width: 48em) {
+  .nav-wrap {
+    top: 2rem;
+  }
+}
+
+.nav {
+  --nav-bleed: var(--s-14); /* room round the bubbles for the welds, the stagger and the lift */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: var(--nav-w);
+}
+
+.nav > * {
+  pointer-events: auto;
+}
+
+/* The nav in the logo's grammar: every section is its own bubble; the bubbles sit staggered up and
+   down like the 14's discs, and one canvas under them draws them welded where they touch
+   (nav-shape.ts places each bubble and paints the fill, the edge and the welds). */
+.nav .pill,
+.nav .pill:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+.nav > .nav-shape {
+  position: absolute;
+  top: calc(-1 * var(--nav-bleed));
+  left: calc(-1 * var(--nav-bleed));
+  z-index: -1;
+  width: calc(100% + 2 * var(--nav-bleed));
+  height: calc(100% + 2 * var(--nav-bleed));
+  pointer-events: none;
+  filter: var(--nav-lift);
+}
+
+.nav-brand {
+  padding-inline: var(--s-4) var(--s-5);
+  font-size: 1.125rem;
+}
+
+.nav-links,
+.nav-end {
+  display: none;
+}
+
+.nav-link {
+  padding-inline: var(--s-5);
+  font-size: var(--text-sm);
+  color: var(--ink-60);
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  color: var(--ink-strong);
+}
+
+.nav-icon {
+  width: var(--nav-h);
+  justify-content: center;
+  color: var(--ink-80);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.nav-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.nav-icon:hover {
+  background: var(--surface-3);
+  color: var(--ink-strong);
+}
+
+/* Burger: three bars that turn into a cross. */
+.nav-burger {
+  width: var(--nav-h);
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* The menu button: two lines. Opening, they first slide together to the middle, then turn into a
+   cross with a little spring; closing plays it backwards (unturn, then part), so the two moves never
+   blur into one. */
+.nav-burger span {
+  display: block;
+  width: 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+  transition:
+    translate var(--t-fast) var(--ease-out) var(--t-fast),
+    rotate var(--t-base) var(--ease) 0ms;
+}
+
+.nav-burger[data-open="true"] span {
+  transition:
+    translate var(--t-fast) var(--ease-out) 0ms,
+    rotate var(--t-slow) var(--ease-spring) var(--t-fast);
+}
+
+.nav-burger[data-open="true"] span:nth-child(1) {
+  translate: 0 3px;
+  rotate: 45deg;
+}
+
+.nav-burger[data-open="true"] span:nth-child(2) {
+  translate: 0 -3px;
+  rotate: -45deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-burger span,
+  .nav-burger[data-open="true"] span {
+    transition: none;
+  }
+}
+
+/* From 768: the bubbles sit together in the middle, a weld apart, one up and the next down. */
+@media (min-width: 48em) {
+  .nav {
+    --nav-h: var(--s-10); /* 40 px with a mouse; phones keep 48 for the thumb */
+    justify-content: center;
+    gap: var(--s-1);
+  }
+
+  .nav-links,
+  .nav-end {
+    display: contents;
+  }
+
+  /* the bubbles' stagger, and their coming level and apart on scroll, are set by nav-shape.ts
+     (one spring, transforms only) */
+  .nav .pill {
+    will-change: transform;
+  }
+
+  .nav-burger {
+    display: none;
+  }
+}
+
+/* GitHub: the logo, the repository and its live star count, which rolls up when it arrives. */
+.nav-star {
+  gap: var(--s-2);
+  /* every two neighbours of the nav stand 44 px apart, ink to ink: 20 px of padding a side, the
+     4 px gap, and 8 px more after the count, where the theme icon has 8 px of its own */
+  padding-inline: var(--s-5) var(--s-8);
+  font-size: var(--text-sm);
+}
+
+.star-gh {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--ink-strong);
+}
+
+.nav-star-repo {
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+.nav-star-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--ink-60);
+  transition:
+    opacity var(--t-slow) var(--ease-out),
+    translate var(--t-slow) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--s-1);
+  }
+}
+
+/* until GitHub answers (or if it never does), no room is kept for the stars */
+.nav-star-stars[data-on="false"] {
+  display: none;
+}
+
+.nav-star-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.nav-star-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile menu */
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--veil);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  transition:
+    opacity 250ms var(--ease-out),
+    visibility 0s 250ms;
+}
+
+.menu[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 250ms var(--ease-out);
+}
+
+.menu-in {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: var(--s-6);
+}
+
+.menu-link,
+.menu-icons {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(16px);
+  transition:
+    opacity var(--t-slow) var(--ease-out),
+    filter var(--t-slow) var(--ease-out),
+    transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color var(--t-fast) var(--ease-out);
+}
+
+.menu[data-open="true"] .menu-link,
+.menu[data-open="true"] .menu-icons {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.menu-link {
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-50);
+}
+
+.menu-link[aria-current="page"] {
+  color: var(--ink-strong);
+}
+
+.menu-icons {
+  display: flex;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+@media (min-width: 48em) {
+  .menu {
+    display: none;
+  }
+}
+
+/* ───────────── Hero ───────────── */
+
+.hero-frame {
+  padding: var(--frame-pad);
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: min(100svh - 2 * var(--frame-pad), 60rem);
+  border-radius: var(--r-hero);
+  background: var(--surface-1);
+  box-shadow: var(--relief);
+}
+
+/* The biogl symbol, in giant grey behind the title. */
+.hero-mark {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  width: 53.75rem;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+  color: var(--ink-strong);
+  opacity: var(--mark-opacity);
+  pointer-events: none;
+}
+
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  background: var(--glow);
+  pointer-events: none;
+}
+
+.hero-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: var(--content);
+  padding: 7rem var(--s-4) var(--s-20);
+  text-align: center;
+}
+
+@media (min-width: 40em) {
+  .hero-in {
+    gap: var(--s-4);
+    padding-inline: var(--s-6);
+  }
+}
+
+.hero h1 {
+  max-width: 56rem;
+  font-size: var(--text-hero);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.hero-lead {
+  max-width: 36rem;
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.125rem);
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--ink-60);
+}
+
+.hero-lead a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-25);
+  text-underline-offset: 4px;
+}
+
+.hero-cta {
+  margin-top: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+@media (min-width: 40em) {
+  .hero-cta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* The hovered button grows 18 px wide; its neighbours step 9 px aside. */
+  .hero-cta > :has(~ :hover) {
+    transform: translateX(-9px);
+  }
+
+  .hero-cta > :hover ~ * {
+    transform: translateX(9px);
+  }
+
+  .hero-cta > :hover > .cta-bg {
+    inset-inline: -9px;
+  }
+}
+
+.cta-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--nav-h);
+  flex: none;
+  transition: transform var(--t-slide) var(--ease-spring);
+}
+
+.cta-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  transition:
+    inset var(--t-slide) var(--ease-spring),
+    background-color var(--t-fast) var(--ease-out);
+}
+
+.cta-primary .cta-bg {
+  background: var(--accent);
+}
+
+.cta-primary:hover .cta-bg {
+  background: var(--accent-hover);
+}
+
+.cta-label {
+  position: relative;
+  padding-inline: var(--s-6);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+/* The way in: a green pill whose arrow steps forward on hover. */
+.cta-go .cta-label {
+  padding-inline: var(--s-6) var(--s-2);
+}
+
+.cta-arrow {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  margin-right: var(--s-5);
+  color: var(--accent-ink);
+  transition: transform var(--t-slide) var(--ease-spring);
+}
+
+.cta-go:hover .cta-arrow {
+  transform: translateX(4px);
+}
+
+/* Home: the text sits on the left, the symbol fills the right and runs off the edge. */
+.hero-home {
+  justify-content: flex-start;
+}
+
+.hero-home .hero-in {
+  align-items: flex-start;
+  max-width: none;
+  /* the same room above and below, so the whole block sits in the middle, not only the title */
+  padding: 7rem var(--edge-in);
+  text-align: left;
+}
+
+.hero-home h1 {
+  max-width: 13em;
+}
+
+.hero-home .hero-lead {
+  max-width: 40rem;
+}
+
+/* Title to text 16 px, text to buttons 24 px: the 8 px rhythm. */
+.hero-home .hero-cta {
+  margin-top: var(--s-2);
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.hero-home .hero-mark {
+  left: 60%;
+  top: 50%;
+  width: auto;
+  height: 118%;
+  transform: translateY(-50%);
+}
+
+/* Narrow screens: the symbol stays on the right, behind the text. */
+@media (max-width: 47.99em) {
+  .hero-home .hero-mark {
+    left: 50%;
+    height: 80%;
+  }
+}
+
+/* ───────────── Sections ───────────── */
+
+.section {
+  width: 100%;
+  max-width: calc(var(--content) + 2 * var(--page-pad));
+  margin-inline: auto;
+  padding: var(--s-24) var(--page-pad);
+}
+
+@media (min-width: 48em) {
+  .section {
+    padding-block: var(--s-32);
+  }
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  text-align: center;
+}
+
+.section-head h1,
+.section-head h2 {
+  max-width: 42rem;
+  font-size: var(--text-section);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.section-head p {
+  max-width: 32rem;
+  font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink-60);
+}
+
+/* the words that say what you get stand out in full ink */
+.section-head p b {
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+/* Home showcase: the head centred (title, then its sentence), then a mosaic where the
+   first component stands big (2 × 2) and the green View all tile closes the last row. Wider than the
+   rest of the page so it does not huddle in the middle: four columns from 64em, two on a phone. */
+.showcase {
+  max-width: calc(var(--content-wide) + 2 * var(--page-pad));
+}
+
+.showcase .section-head p {
+  max-width: 28rem;
+}
+
+.mosaic {
+  margin-top: var(--s-12);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.mosaic > :first-child,
+.mosaic .view-all {
+  grid-column: 1 / -1;
+}
+
+.mosaic > :first-child .card-media {
+  aspect-ratio: auto;
+  min-height: 16rem;
+}
+
+/* on a phone the eighth case would sit alone on its row: it waits for the four columns */
+@media (max-width: 63.99em) {
+  .mosaic > :nth-child(8) {
+    display: none;
+  }
+}
+
+@media (min-width: 64em) {
+  .mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .mosaic > :first-child {
+    grid-column: 1 / span 2;
+    grid-row: 1 / span 2;
+  }
+
+  .mosaic .view-all {
+    grid-column: auto;
+    min-height: 0;
+  }
+}
+
+/* ───────────── Card ───────────── */
+
+/* the card is only the demo, on the card ground; nothing written on it at rest */
+.card {
+  container: card / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--relief);
+  transition: background-color var(--t-base) var(--ease-out);
+}
+
+.card:hover {
+  background: var(--hover-card);
+}
+
+.card-media {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+}
+
+.card-media iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+/* the name, in a small pill that rises at the bottom left on hover */
+.card-tag {
+  position: absolute;
+  left: var(--s-3);
+  bottom: var(--s-3);
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  max-width: calc(100% - 2 * var(--s-3));
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: var(--relief);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(var(--s-1));
+  transition:
+    opacity var(--t-base) var(--ease-out),
+    transform var(--t-slow) var(--ease-spring);
+}
+
+.card:hover .card-tag,
+.card:focus-visible .card-tag {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .card-tag {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.card-cat {
+  font-size: var(--text-sm);
+  color: var(--ink-40);
+}
+
+/* A narrow card keeps the name alone, cut with an ellipsis if it is still too long. */
+.card-tag {
+  overflow: hidden;
+}
+
+.card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container card (max-width: 15rem) {
+  .card-cat {
+    display: none;
+  }
+}
+
+/* The preview of a placeholder: one small component panel, the same everywhere. */
+.blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.blank-ui {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: 52%;
+  max-width: 16rem;
+  padding: var(--s-4);
+  border-radius: var(--r-panel);
+  background: var(--surface-2);
+  box-shadow: var(--relief), var(--lift);
+}
+
+.bu-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-1);
+}
+
+.bu-dot {
+  flex: none;
+  width: var(--s-6);
+  height: var(--s-6);
+  border-radius: var(--r-pill);
+  background: var(--ink-10);
+}
+
+.bu-line {
+  height: var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--ink-10);
+}
+
+.bu-title {
+  flex: 1;
+  max-width: 50%;
+  background: var(--ink-15);
+}
+
+.bu-short {
+  width: 64%;
+}
+
+.bu-btn {
+  align-self: flex-start;
+  width: var(--s-16);
+  height: var(--s-6);
+  margin-top: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+}
+
+.view-all {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 12rem;
+  overflow: hidden;
+  padding: var(--s-6);
+  border-radius: var(--r-card);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+  transition: background-color var(--t-base) var(--ease-out);
+}
+
+.view-all:hover {
+  background: var(--accent-hover);
+}
+
+.view-all-mark {
+  position: absolute;
+  right: -5rem;
+  top: -3rem;
+  width: 20rem;
+  height: 20rem;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.view-all-label {
+  position: relative;
+  font-size: var(--text-2xl);
+  line-height: 1.33;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* ───────────── All components ───────────── */
+
+.list {
+  flex: 1;
+  padding-top: clamp(8rem, 6.5rem + 3vw, 10rem);
+  padding-bottom: var(--s-16);
+}
+
+/* the filters: two pills on the left above the wall (a native select under each), and
+   how many cards are shown */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-16);
+}
+
+.filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  height: var(--s-8);
+  padding: 0 var(--s-3) 0 var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  box-shadow: var(--relief);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-strong);
+  cursor: pointer;
+  transition: background-color var(--t-base) var(--ease-out);
+}
+
+.filter:hover {
+  background: var(--hover-card);
+}
+
+.filter:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filter-chevron {
+  width: var(--s-4);
+  height: var(--s-4);
+  color: var(--ink-40);
+}
+
+/* the real select, invisible, over the whole pill */
+.filter select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.filters-count {
+  margin-left: var(--s-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-40);
+}
+
+.grid {
+  margin-top: var(--s-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+@media (min-width: 40em) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64em) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* the pager under the wall: Previous, the page numbers, Next; the current page in full ink */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-top: var(--s-12);
+}
+
+.pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--s-8);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-60);
+  cursor: pointer;
+  transition:
+    color var(--t-base) var(--ease-out),
+    background-color var(--t-base) var(--ease-out);
+}
+
+.pager button:hover:not(:disabled) {
+  color: var(--ink-strong);
+  background: var(--surface-1);
+}
+
+.pager button:disabled {
+  color: var(--ink-25);
+  cursor: default;
+}
+
+.pager-num {
+  min-width: var(--s-8);
+  padding: 0 var(--s-2);
+}
+
+.pager-num[aria-current] {
+  background: var(--ink-strong);
+  color: var(--bg);
+}
+
+.pager button.pager-num[aria-current]:hover {
+  background: var(--ink-strong);
+  color: var(--bg);
+}
+
+.pager-step {
+  padding: 0 var(--s-3);
+}
+
+.pager-step svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+
+.pager-back {
+  transform: scaleX(-1);
+}
+
+/* ───────────── Footer ───────────── */
+
+/* The footer runs the whole width of the window, like its field: no centred column. */
+.foot {
+  --band-ink: color-mix(in srgb, var(--ink-c) 44%, var(--bg)); /* the band */
+  width: 100%;
+  margin: auto 0 0;
+  padding: var(--s-16) var(--page-edge) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-14);
+}
+
+.foot-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-12);
+}
+
+.foot-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  max-width: 18.75rem;
+}
+
+.foot-word {
+  font-family: "biogl Inter", var(--font-sans);
+  font-size: var(--s-8);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-strong);
+}
+
+.foot-say {
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--ink-60);
+}
+
+.foot-cols {
+  flex: 0 1 47.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--s-8);
+}
+
+.foot-col h2 {
+  margin-bottom: 1.25rem;
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+.foot-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.foot-col a,
+.foot-legal a {
+  /* the hit area grows to 24 px high or more; the margin gives the room back, so nothing moves */
+  display: inline-block;
+  padding-block: var(--s-1);
+  margin-block: calc(-1 * var(--s-1));
+  color: var(--ink-60);
+  transition: color var(--t-fast);
+}
+
+.foot-col a {
+  font-size: var(--text-md);
+}
+
+.foot-col a:hover,
+.foot-legal a:hover {
+  color: var(--ink-strong);
+}
+
+.foot-end {
+  position: relative;
+}
+
+/* The field runs the whole width of the window. */
+.foot-field {
+  --clear: 52px;
+  position: relative;
+  height: 23.75rem;
+  margin-top: calc(-1 * var(--s-2));
+  margin-inline: calc(50% - 50vw);
+  color: var(--band-ink);
+}
+
+.foot-field canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+
+.foot-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--s-5) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3) var(--s-6);
+  font-size: var(--text-sm);
+  color: var(--ink-60);
+}
+
+.foot-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+}
+
+/* Under 1024 the brand sits above the columns; under 640 the columns go two by two. */
+@media (max-width: 63.99em) {
+  .foot-top {
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  .foot-cols {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .foot {
+    gap: var(--s-10);
+    padding-top: var(--s-12);
+  }
+
+  .foot-field {
+    --clear: 76px;
+    height: 18.75rem;
+  }
+}
+
+@media (max-width: 39.99em) {
+  .foot-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-8) var(--s-4);
+  }
+}
+
+/* ───────────── 404 ───────────── */
+
+/* alone on the page, in the hero's card, which fills the whole screen here */
+.hero.missing {
+  min-height: calc(100svh - 2 * var(--frame-pad));
+}
+
+.missing-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-10) var(--page-pad);
+  text-align: center;
+}
+
+.missing-code {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 3rem + 5vw, 7rem);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+}
+
+.missing-line {
+  font-size: var(--text-md);
+  color: var(--ink-60);
+}
+
+.missing-actions {
+  display: flex;
+  gap: var(--s-6);
+  margin-top: var(--s-4);
+}
+
+.missing-home {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-40);
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--t-fast) var(--ease-out);
+}
+
+.missing-home:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ───────────── Privacy, Terms ───────────── */
+
+.prose-page {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--prose) + 2 * var(--page-pad));
+  margin-inline: auto;
+  padding: clamp(8rem, 6.5rem + 3vw, 10rem) var(--page-pad) var(--s-24);
+}
+
+.prose-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.prose-head h1 {
+  font-size: clamp(1.875rem, 1.7rem + 0.8vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.prose-head p {
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-60);
+}
+
+.prose-head .prose-date {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--ink-40);
+}
+
+.prose-text {
+  font-size: var(--text-md);
+  line-height: 1.625;
+  color: var(--ink-60);
+}
+
+.prose-text a {
+  color: var(--ink-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-25);
+  text-underline-offset: 3px;
+}
+
+.prose-text a:hover {
+  text-decoration-color: currentColor;
+}
+
+.legal section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.legal h2 {
+  font-size: var(--text-lg);
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.legal {
+  margin-top: var(--s-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-10);
+}
+
+/* ───────────── Brand ───────────── */
+
+.brand-download {
+  margin-top: var(--s-8);
+}
+
+.brand-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.brand-tiles-two {
+  grid-template-columns: 1fr 2fr;
+  align-items: end;
+}
+
+.brand-tile {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.brand-swatch {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--r-panel);
+  box-shadow: inset 0 0 0 1px var(--ink-10);
+}
+
+.brand-color {
+  cursor: copy;
+}
+
+.brand-symbol {
+  width: 44%;
+  height: auto;
+}
+
+.brand-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-panel);
+  box-shadow: 0 0 0 1px var(--ink-10);
+}
+
+.brand-tile figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--text-sm);
+  color: var(--ink-strong);
+}
+
+.brand-files {
+  display: flex;
+  gap: var(--s-3);
+  color: var(--ink-50);
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-files a:hover {
+  color: var(--ink-strong);
+}
+
+@media (max-width: 40rem) {
+  .brand-tiles {
+    gap: var(--s-3);
+  }
+
+  .brand-tiles-two {
+    grid-template-columns: 1fr;
+  }
+
+  .brand-tile figcaption {
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+}
+
+/* the post studio: the post on the left, its settings on the right */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.studio-headline {
+  grid-column: 1 / -1;
+}
+
+.row-text.studio-headline input {
+  text-align: left;
+}
+
+.studio-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-panel);
+  box-shadow: 0 0 0 1px var(--ink-10);
+}
+
+.studio-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.studio-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.row-text input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: right;
+  color: var(--ink-strong);
+  outline: none;
+}
+
+.studio-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.studio-actions .share-saved {
+  margin-right: auto;
+}
+
+@media (max-width: 48rem) {
+  .studio {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ───────────── Component page ───────────── */
+
+/* The component sheet: one large rounded panel (the stage, and an inset card on its right), then the
+   docs. In dark the card is a step lighter than the stage; in light it is the page white on a grey
+   stage. Both are ringed. */
+.fiche {
+  --sheet: color-mix(in srgb, var(--ink-c) 9%, var(--bg));
+  --card: color-mix(in srgb, var(--ink-c) 11%, var(--bg));
+  --ring: inset 0 0 0 1px var(--ink-10);
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--content) + 2 * var(--page-pad));
+  margin-inline: auto;
+  padding: clamp(7rem, 6rem + 2vw, 8rem) var(--page-pad) var(--s-24);
+}
+
+:root[data-theme="light"] .fiche {
+  --sheet: color-mix(in srgb, var(--ink-c) 6%, var(--bg));
+  --card: var(--bg);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-radius: var(--r-card);
+  background: var(--sheet);
+}
+
+@media (min-width: 64em) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    height: min(46rem, calc(100svh - 10rem));
+    min-height: 32rem;
+  }
+}
+
+/* the stage: the back button and Preview / Code on top, the component under */
+.sheet-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 28rem;
+}
+
+.sheet-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-2);
+}
+
+.sheet-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.sheet-view iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+/* a round button: 36, on the card colour, ringed */
+.round {
+  display: grid;
+  place-items: center;
+  width: var(--s-10);
+  height: var(--s-10);
+  flex: none;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  box-shadow: var(--ring);
+  color: var(--ink-strong);
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    transform var(--t-fast) var(--ease-out);
+}
+
+.round:hover {
+  background: color-mix(in srgb, var(--ink-c) 8%, var(--card));
+}
+
+.round:active {
+  transform: scale(0.95);
+}
+
+.round:disabled {
+  color: var(--ink-25);
+  cursor: default;
+  transform: none;
+}
+
+.round svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+
+.round-small {
+  width: var(--s-8);
+  height: var(--s-8);
+}
+
+.round-spacer {
+  width: var(--s-10);
+}
+
+.flip {
+  transform: scaleX(-1);
+}
+
+/* Preview / Code: a track with the chosen one lifted */
+.seg {
+  display: inline-flex;
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink-c) 8%, transparent);
+}
+
+.seg button {
+  height: var(--s-8);
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-60);
+  cursor: pointer;
+  transition:
+    color var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+}
+
+.seg button:hover {
+  color: var(--ink-strong);
+}
+
+.seg button[aria-selected="true"] {
+  background: var(--card);
+  box-shadow: var(--ring), var(--lift);
+  color: var(--ink-strong);
+}
+
+.seg-small button {
+  height: var(--s-6);
+  padding: 0 var(--s-4);
+  font-size: var(--text-xs);
+}
+
+/* the card: the name, the sentence, the settings as rows, the two copy buttons at the bottom */
+.sheet-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-height: 0;
+  padding: var(--s-6) var(--s-4) var(--s-4);
+  border-radius: var(--r-preview);
+  background: var(--card);
+  box-shadow: var(--ring), var(--lift);
+}
+
+.sheet-card h1 {
+  padding-inline: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.sheet-share {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.sheet-caption {
+  padding-inline: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-60);
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  scrollbar-width: thin;
+}
+
+.row-blank {
+  cursor: default;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  height: var(--s-10);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn);
+  background: color-mix(in srgb, var(--ink-c) 5%, transparent);
+  font-size: var(--text-sm);
+  color: var(--ink-60);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.row-switch {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.row-select,
+.row-color {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+.row-select::after {
+  content: "";
+  width: var(--s-2);
+  height: var(--s-2);
+  margin-top: -0.25rem;
+  border-right: 1.5px solid var(--ink-40);
+  border-bottom: 1.5px solid var(--ink-40);
+  transform: rotate(45deg);
+}
+
+.row select,
+.row input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.row-swatch {
+  width: var(--s-4);
+  height: var(--s-4);
+  border-radius: var(--r-pill);
+  box-shadow: var(--ring);
+}
+
+/* a number: the row fills up to the value, and the whole row is the slider */
+.row-range {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--ink-c) 10%, transparent) var(--fill), transparent var(--fill)),
+    color-mix(in srgb, var(--ink-c) 5%, transparent);
+}
+
+.row-range output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+.row-range input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+/* a setting shows focus only from the keyboard, and in ink, not in the accent */
+.row:focus-within,
+.row:focus-visible {
+  outline: none;
+}
+
+.row:has(:focus-visible),
+.row-switch:focus-visible {
+  outline: 2px solid var(--ink-40);
+  outline-offset: 2px;
+}
+
+.sheet-actions {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: auto;
+}
+
+.sheet-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: var(--s-10);
+  padding-inline: var(--s-4);
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--ink-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--bg);
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.sheet-copy:active {
+  transform: scale(0.98);
+}
+
+.sheet-copy:disabled {
+  background: color-mix(in srgb, var(--ink-c) 10%, transparent);
+  color: var(--ink-40);
+  cursor: default;
+  transform: none;
+}
+
+/* a translucent colour would darken where an icon's strokes overlap: the icon is drawn solid, then faded as one */
+.sheet-copy:disabled svg {
+  color: var(--ink-c);
+  opacity: 0.4;
+}
+
+/* the prompt: the green of the site, with its icon */
+.sheet-copy-prompt {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.sheet-copy-prompt:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.sheet-copy-alt {
+  background: color-mix(in srgb, var(--ink-c) 8%, transparent);
+  color: var(--ink-strong);
+}
+
+/* 20 px: the prompt icon is drawn on a 20 px grid, shown 1:1 */
+.sheet-copy svg {
+  flex: none;
+  width: var(--s-5);
+  height: var(--s-5);
+}
+
+/* the code view of the stage */
+.source {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.source pre {
+  margin: 0;
+  padding: var(--s-2) var(--s-6) var(--s-6);
+  font: 400 0.8125rem / 1.5rem var(--font-mono);
+  color: var(--ink-80);
+  counter-reset: line;
+}
+
+.source .line {
+  display: block;
+  white-space: pre;
+}
+
+.source .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: var(--gutter);
+  margin-right: var(--s-4);
+  text-align: right;
+  color: var(--ink-25);
+}
+
+.source-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-sm);
+  color: var(--ink-40);
+}
+
+/* ───── the docs: one column of parts ───── */
+
+.docs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-12);
+  margin-top: var(--s-16);
+  padding-inline: var(--s-4);
+}
+
+@media (min-width: 64em) {
+  .docs {
+    padding-inline: var(--s-8);
+  }
+}
+
+.docs-body {
+  max-width: 44rem;
+}
+
+/* the end of the docs: who made it, then the licence in one quiet line; no box, it flows like the parts */
+.about {
+  margin-top: var(--s-12);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-40);
+}
+
+.docs-body .about a {
+  color: var(--ink-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.docs-body .about a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ink-20);
+  text-underline-offset: 3px;
+}
+
+/* who made it: the picture inline with the name, sat on the text line */
+.about .maker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: 0.125em;
+  vertical-align: bottom;
+}
+
+.maker img,
+.maker-dot {
+  width: var(--s-5);
+  height: var(--s-5);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink-c) 10%, transparent);
+}
+
+.table-type {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-40);
+}
+
+.part {
+  scroll-margin-top: 7rem;
+}
+
+.part + .part {
+  margin-top: var(--s-12);
+}
+
+.part h2 {
+  margin-bottom: var(--s-4);
+  font-size: var(--text-xl);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-strong);
+}
+
+.docs-text,
+.steps,
+.docs-list {
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--ink-70);
+}
+
+.docs-body a {
+  color: var(--ink-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-25);
+  text-underline-offset: 0.2em;
+}
+
+.docs-body code {
+  padding: 0 var(--s-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--ink-c) 8%, transparent);
+  font: 0.8125rem var(--font-mono);
+  color: var(--ink-strong);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+  margin-bottom: 0;
+  padding-left: var(--s-6);
+}
+
+.steps b {
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+.docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-left: var(--s-6);
+  list-style: disc;
+}
+
+.tabs .cmd {
+  margin-top: var(--s-4);
+}
+
+/* a block of code: the sheet colour, its copy button top right */
+.cmd {
+  position: relative;
+  border-radius: var(--r-panel);
+  background: var(--sheet);
+}
+
+.cmd pre {
+  margin: 0;
+  overflow: auto;
+  padding: var(--s-4) var(--s-16) var(--s-4) var(--s-6);
+  font: 400 0.8125rem / 1.5rem var(--font-mono);
+  color: var(--ink-80);
+}
+
+.docs-body .cmd code {
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.cmd .round {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+}
+
+.cmd[data-soon="true"] pre {
+  color: var(--ink-40);
+}
+
+.cmd-soon {
+  position: absolute;
+  top: 50%;
+  right: var(--s-4);
+  translate: 0 -50%;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  box-shadow: var(--ring);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-60);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  color: var(--ink-70);
+}
+
+.table th {
+  padding: 0 var(--s-4) var(--s-2) 0;
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-40);
+}
+
+.table td {
+  padding: var(--s-4) var(--s-4) var(--s-4) 0;
+  border-top: 1px solid var(--edge);
+  vertical-align: top;
+}
+
+.table-now {
+  color: var(--ink-40);
+}
+
+/* previous and next: two cards across the whole width, one at each edge of the sheet */
+.pn {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  /* out of the docs padding, to the edges of the sheet */
+  margin-inline: calc(-1 * var(--s-4));
+}
+
+@media (min-width: 64em) {
+  .pn {
+    margin-inline: calc(-1 * var(--s-8));
+  }
+}
+
+.pn > * {
+  width: min(100%, 22rem);
+}
+
+.pn-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-4) var(--s-6);
+  border-radius: var(--r-panel);
+  background: var(--sheet);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.pn-link:hover {
+  background: color-mix(in srgb, var(--ink-c) 10%, var(--bg));
+}
+
+.pn-next {
+  margin-left: auto;
+  align-items: flex-end;
+}
+
+.pn-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--text-xs);
+  color: var(--ink-40);
+}
+
+.pn-dir svg {
+  width: var(--s-3);
+  height: var(--s-3);
+}
+
+.pn-name {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--ink-strong);
+}
+
+/* ───────────── ⌘K palette ───────────── */
+
+.palette-veil {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1rem, 12vh, 8rem) var(--page-pad) var(--s-4);
+  background: var(--scrim);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--t-fast) var(--ease-out),
+    visibility 0s var(--t-fast);
+}
+
+.palette-veil[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+.palette {
+  width: min(40rem, 100%);
+  max-height: min(30rem, 80svh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--surface-2);
+  box-shadow:
+    var(--relief),
+    0 24px 64px -12px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transition:
+    opacity var(--t-base) var(--ease-out),
+    transform 350ms var(--ease-spring);
+}
+
+.palette-veil[data-open="true"] .palette {
+  opacity: 1;
+  transform: none;
+}
+
+.palette-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--ink-10);
+}
+
+.palette-search svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: var(--ink-40);
+}
+
+.palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--text-base);
+  color: var(--ink-strong);
+}
+
+.palette-search input::placeholder {
+  color: var(--ink-40);
+}
+
+.palette-list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--s-2);
+}
+
+.palette-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 0.75rem var(--s-3);
+  border-radius: var(--s-3);
+  font-size: var(--text-sm);
+  color: var(--ink-70);
+  cursor: pointer;
+}
+
+.palette-list li[aria-selected="true"] {
+  background: var(--surface-3);
+  color: var(--ink-strong);
+}
+
+.palette-cat {
+  font-size: var(--text-xs);
+  color: var(--ink-40);
+}
+
+.palette-list .palette-none {
+  justify-content: center;
+  color: var(--ink-40);
+  cursor: default;
+}
+
+.palette-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--ink-10);
+  font-size: var(--text-xs);
+  color: var(--ink-40);
+}
+
+.palette-foot kbd {
+  margin-right: 0.125rem;
+}
+
+/* ───────────── Reduced motion ───────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* the hero title breaks before "for" from 768 up; on phones it wraps on its own, balanced */
+.hero-home h1 {
+  text-wrap: balance;
+}
+
+.hero-br {
+  display: none;
+}
+
+@media (min-width: 48em) {
+  .hero-br {
+    display: inline;
+  }
+}
+
+/* ───────────── Share popup ───────────── */
+
+.share {
+  width: min(48rem, calc(100% - 2 * var(--page-pad)));
+  padding: var(--s-4);
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--surface-2);
+  color: var(--ink-strong);
+  box-shadow:
+    var(--relief),
+    0 24px 64px -12px rgb(0 0 0 / 0.5);
+}
+
+.share::backdrop {
+  background: var(--scrim);
+}
+
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+
+.share-head h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* the card is 1600 × 900; the frame that draws it sits under the result, at the size of the card's stage */
+.share-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-sm);
+  background: #fff;
+  box-shadow: var(--relief);
+}
+
+.share-media iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+  transform: scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.share-media img,
+.share-media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.share-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: #8a8a8f;
+}
+
+.share-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.sheet-copy.share-post svg {
+  width: var(--s-4);
+  height: var(--s-4);
+}
+
+.share-saved {
+  flex: 1;
+  font-size: var(--text-sm);
+  color: var(--ink-60);
+}
