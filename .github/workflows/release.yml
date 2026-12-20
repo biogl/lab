@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   publish:
+    # Off until the package exists on npm and trusts this workflow: set the variable NPM_PUBLISH to true.
+    if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Protected in the repo settings: a maintainer approves each release.
