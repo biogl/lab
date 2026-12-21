@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+### Fixed
+
+- A built frame runs its component only inside an iframe with `sandbox="allow-scripts"`. Opened alone or embedded without that sandbox, it shows a notice. So the frames are served from the gallery's own site, under `embed/`, and need no host of their own.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed
@@ -26,6 +32,7 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/biogl/lab/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/biogl/lab/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/biogl/lab/releases/tag/v0.1.0
