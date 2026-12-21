@@ -2088,10 +2088,13 @@ html {
   text-underline-offset: 0.2em;
 }
 
-.docs-body code {
+/* Keys are drawn like props, so the two tables read as one list. */
+.docs-body code,
+.docs-body kbd {
   padding: 0 var(--s-1);
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--ink-c) 8%, transparent);
+  box-shadow: none;
   font: 0.8125rem var(--font-mono);
   color: var(--ink-strong);
 }
@@ -2186,6 +2189,12 @@ html {
   padding: var(--s-4) var(--s-4) var(--s-4) 0;
   border-top: 1px solid var(--edge);
   vertical-align: top;
+}
+
+/* The same first column in every table, so the second one starts at one place. */
+.table th:first-child,
+.table td:first-child {
+  width: 30%;
 }
 
 .table-now {
