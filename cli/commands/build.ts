@@ -23,9 +23,10 @@ import { viteConfig } from "../../vite/config.ts";
 import { BRAND_ZIP, brandZip } from "../../vite/brand.ts";
 import { takePosters } from "../lib/posters.ts";
 
-// The defaults until the collection has its domain. The frames need an origin of their own: --embed-url.
+// The defaults until the collection has its domain. A frame only runs in a sandboxed iframe, so the frames
+// can live on the gallery's site: copy out/embed into out/site/embed, or give another host with --embed-url.
 const DEFAULT_SITE_BASE = "/ui/";
-const DEFAULT_EMBED_URL = "https://biogl.github.io/embed/";
+const DEFAULT_EMBED_URL = "https://biogl.github.io/ui/embed/";
 const TAGLINE = "biogl is a free, open-source collection of React components.";
 
 export async function build(args: Args): Promise<void> {

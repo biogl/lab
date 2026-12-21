@@ -16,6 +16,6 @@ How they talk:
 2. `lab dev` and `lab build` start Vite with `vite/config.ts`. The plugin reads the same components and gives the list to `app/`.
 3. `lab build` writes two static sites: `out/site` (the gallery) and `out/embed` (the frames).
 
-Security: the frame is the wall. It runs in an iframe with `sandbox="allow-scripts"`, with a CSP that blocks the network. The built frames (`out/embed`) must be served from an origin of their own, not the gallery's: a page that embeds a frame without the sandbox would otherwise run the component on the gallery's origin. The checks of forbidden APIs in `lab check` are a lint on top of that, and every component is also read by a human.
+Security: the frame is the wall. It runs in an iframe with `sandbox="allow-scripts"`, with a CSP that blocks the network. A built frame runs its component only when its own origin is opaque, which is true only inside that sandbox: opened alone, or embedded by any page without the sandbox, it shows a notice and runs nothing. So the frames (`out/embed`) can be served from the gallery's own site, under `embed/`. The checks of forbidden APIs in `lab check` are a lint on top of that, and every component is also read by a human.
 
 Tests: `test/fixtures/` has one bad component per check, named after its error code. Each one must fail with that code, and a test checks that every error code has one. `test/fixtures/bypass/` holds known ways around the API checks. `test/witness/` holds a copy of the witness component of biogl/ui, which must pass.
