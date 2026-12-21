@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-22
+
+### Fixed
+
+- A setting's focus ring shows only from the keyboard, inside its row.
+
 ## [0.2.2] - 2026-12-21
 
 ### Fixed
@@ -38,7 +44,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/biogl/lab/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/biogl/lab/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/biogl/lab/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/biogl/lab/compare/v0.1.0...v0.2.0
