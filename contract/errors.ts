@@ -21,7 +21,7 @@ export const ERRORS = {
   E_ASSET: "Assets must be .webp, .png, .svg, .json or .glsl, 500 kB at most per folder.",
   E_DURATION: "meta.duration must be between 3000 and 15000 ms.",
   E_GROUND: 'meta.ground must be "light" or "dark".',
-  E_PARAMS: "params has at most 4 entries: a number, a choice or a color.",
+  E_PARAMS: "params has at most 8 entries: a number, a choice or a color.",
   E_DEMO: "demo has an unknown step or wrong arguments.",
   E_IMPORT: "This import is not on the allow list.",
   E_FORBIDDEN: "This API is not allowed in a component.",

@@ -18,6 +18,10 @@ export const params = {
   b: { value: 1, min: 0, max: 2 },
   c: { value: 1, min: 0, max: 2 },
   d: { value: 1, min: 0, max: 2 },
+  e: { value: 1, min: 0, max: 2 },
+  f: { value: 1, min: 0, max: 2 },
+  g: { value: 1, min: 0, max: 2 },
+  h: { value: 1, min: 0, max: 2 },
 }
 
 export const demo = [

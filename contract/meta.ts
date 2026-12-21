@@ -6,7 +6,7 @@ export const LIMITS = {
   titleChars: 24,
   titleWords: 3,
   captionChars: 120,
-  maxParams: 4,
+  maxParams: 8,
   maxTags: 5,
   durationMin: 3000,
   durationMax: 15000,
