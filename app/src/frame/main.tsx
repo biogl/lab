@@ -1,5 +1,5 @@
 // The frame runtime: runs one component alone, inside the gallery's sandboxed iframe.
-// Opened directly (not in an iframe), it runs nothing and shows a page that links to the gallery.
+// Anywhere else (opened alone, or embedded without the sandbox) it runs nothing and links to the gallery.
 import { createRoot } from "react-dom/client";
 import { loaders, components } from "virtual:biogl/components";
 import { forceReducedMotion, installSlowClock, installSteppableClock } from "./clock.ts";
@@ -13,10 +13,11 @@ const name = query.get("s") ?? location.pathname.split("/").filter(Boolean).pop(
 const spec = components.find((s) => s.name === name);
 const root = createRoot(document.getElementById("stage")!);
 
-// Opened alone (not in the gallery's iframe), the frame shows the site's notice page instead of the
-// component. In dev it runs anyway, so lab can open a component directly; there ?alone=1 shows the page.
+// The component runs only where the frame's origin is opaque: inside an iframe with sandbox="allow-scripts".
+// Opened alone or embedded without that sandbox, the frame would share the site's origin, so it shows the
+// notice page instead. In dev it runs anyway, so lab can open a component directly; there ?alone=1 shows the page.
 const dev = import.meta.env.DEV;
-if ((window.self === window.top && !dev) || (dev && query.get("alone") === "1")) {
+if ((window.origin !== "null" && !dev) || (dev && query.get("alone") === "1")) {
   await import("../gallery/tokens.css");
   await import("../gallery/site.css");
   const { Notice } = await import("../gallery/pages.tsx");

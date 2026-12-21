@@ -33,7 +33,8 @@ export async function takePosters(root: string, targets: PosterTarget[], dir: st
       base: from.built.base,
       logLevel: "silent",
       build: { outDir: from.built.dir },
-      preview: { port: 5291, strictPort: false, open: false },
+      // The sandboxed frame has an opaque origin: its scripts load only if the server allows any origin, as Pages does.
+      preview: { port: 5291, strictPort: false, open: false, cors: true },
     });
     frame = `${from.built.base}frame.html`;
   } else {
@@ -50,13 +51,13 @@ export async function takePosters(root: string, targets: PosterTarget[], dir: st
     for (const t of targets) {
       const page = await browser.newPage({ viewport: POSTER, deviceScaleFactor: 1, reducedMotion: "no-preference" });
       try {
-        // The built frame runs only inside a parent page (else it shows the notice page), so the
-        // poster is taken the way the gallery shows it: in an iframe that fills the page.
+        // The built frame runs only in a sandboxed iframe (else it shows the notice page), so the
+        // poster is taken the way the gallery shows it: in such an iframe, filling the page.
         const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}`;
         await page.setContent(
           `<style>html,body{margin:0;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100vh}</style>` +
             `<script>window.__biogl=[];addEventListener("message",(e)=>window.__biogl.push(e.data));</script>` +
-            `<iframe src="${src}"></iframe>`,
+            `<iframe src="${src}" sandbox="allow-scripts"></iframe>`,
         );
         await page.waitForFunction(() => (window as any).__biogl.some((m: any) => m?.type === "biogl:ready"), null, { timeout: 15000 });
         await page.waitForTimeout(SETTLE_MS);
