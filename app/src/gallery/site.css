@@ -1886,7 +1886,12 @@ html {
 .row:has(:focus-visible),
 .row-switch:focus-visible {
   outline: 2px solid var(--ink-40);
-  outline-offset: 2px;
+  /* inside the row: the settings list scrolls, so it would clip a ring drawn outside */
+  outline-offset: -2px;
+}
+
+:root[data-input="pointer"] .row:has(:focus-visible) {
+  outline: none;
 }
 
 .sheet-actions {
