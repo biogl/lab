@@ -1,6 +1,6 @@
 // A card of the grid: the preview fills it, labelled inside.
 // A real component shows its frame, still. A placeholder shows an empty preview.
-import { Link } from "./chrome.tsx";
+import { Link, useTheme } from "./chrome.tsx";
 import { typeLabel, type Item } from "./catalog.ts";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
 import { Logo } from "./logo.tsx";
@@ -26,11 +26,18 @@ export function Blank() {
 // The card is only the demo: nothing written on it at rest. On hover its name rises in a small pill at
 // the bottom left (on a touch screen the pill stays).
 export function Card({ item, className }: { item: Item; className?: string }) {
+  const [theme] = useTheme();
   return (
     <Link to={`/components/${item.name}`} className={`card ${className ?? ""}`}>
       <div className="card-media">
         {item.spec ? (
-          <iframe src={frameUrl(item.name, { still: 1, rm: 1 })} title={item.title} loading="lazy" sandbox={frameSandbox} tabIndex={-1} />
+          <iframe
+            src={frameUrl(item.name, { still: 1, rm: 1, bg: theme })}
+            title={item.title}
+            loading="lazy"
+            sandbox={frameSandbox}
+            tabIndex={-1}
+          />
         ) : (
           <Blank />
         )}
