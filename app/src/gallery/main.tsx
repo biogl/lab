@@ -78,6 +78,11 @@ function SkipLink() {
   );
 }
 
+// Chrome counts a clicked select as keyboard focus: remember how the page was last used, so a setting's ring shows only from the keyboard.
+const input = (kind: string) => () => (document.documentElement.dataset.input = kind);
+addEventListener("pointerdown", input("pointer"), true);
+addEventListener("keydown", input("keyboard"), true);
+
 createRoot(document.getElementById("root")!).render(
   <Catch>
     <App />
