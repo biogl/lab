@@ -1,6 +1,6 @@
 {
   "name": "@biogl/lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The tool behind biogl: check, preview, build and record components.",
   "keywords": [
     "react",

@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+### Changed
+
+- A component can have up to 8 params, instead of 4.
+- The gallery shows components on the site theme. Each ground is the sheet of its theme (#f3f3f3, #151515), in the gallery, the share image and the checks.
+
+### Fixed
+
+- Keys in the Keyboard table are drawn like props, and both tables share the same first column.
+
 ## [0.1.0] - 2026-12-20
 
 First version.
@@ -15,5 +26,6 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/biogl/lab/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/biogl/lab/releases/tag/v0.1.0
