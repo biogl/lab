@@ -12,7 +12,7 @@ import { COMPONENT_INDEX } from "../../../contract/files.ts";
 import { componentUrl, registryUrl } from "../../../contract/site.ts";
 import { integrationPrompt, paramType, pascal } from "../../../contract/prompt.ts";
 import { caption, paramValue, refLink, type Author, type Component, type Param } from "../shared/types.ts";
-import { Link } from "./chrome.tsx";
+import { Link, useTheme } from "./chrome.tsx";
 import { items, type Item } from "./catalog.ts";
 import { Blank } from "./card.tsx";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
@@ -61,7 +61,9 @@ export function ComponentPage({ item }: { item: Item }) {
   const [values, setValues] = useState<Values>(() =>
     Object.fromEntries(Object.entries(spec?.params ?? {}).map(([k, p]) => [k, paramValue(p)])),
   );
-  const [ground, setGround] = useState<Ground>(spec?.meta.ground ?? "light");
+  // The stage follows the site theme; the background row still switches it by hand.
+  const [theme] = useTheme();
+  const [ground, setGround] = useState<Ground>(theme);
   const code = useSource(spec, values);
   const [codeCopied, copyCode] = useCopy();
   const [promptCopied, copyPrompt] = useCopy();
@@ -76,6 +78,7 @@ export function ComponentPage({ item }: { item: Item }) {
     setGround(next);
     frame.current?.contentWindow?.postMessage({ type: "biogl:ground", ground: next }, "*");
   };
+  useEffect(() => setBackground(theme), [theme]);
 
   // The frame starts with the values and the ground set so far. The stage keeps the address it
   // opened with: a new address would reload the frame (a blank flash on every change), so later
