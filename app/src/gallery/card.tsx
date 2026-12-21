@@ -1,5 +1,6 @@
 // A card of the grid: the preview fills it, labelled inside.
 // A real component shows its frame, still. A placeholder shows an empty preview.
+import { useEffect, useRef, useState } from "react";
 import { Link, useTheme } from "./chrome.tsx";
 import { typeLabel, type Item } from "./catalog.ts";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
@@ -27,20 +28,23 @@ export function Blank() {
 // the bottom left (on a touch screen the pill stays).
 export function Card({ item, className }: { item: Item; className?: string }) {
   const [theme] = useTheme();
+  // The frame keeps the address it started with: a new theme is sent by message, so it never reloads.
+  const [src] = useState(() => frameUrl(item.name, { still: 1, rm: 1, bg: theme }));
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const sendGround = () => frame.current?.contentWindow?.postMessage({ type: "biogl:ground", ground: theme }, "*");
+    // Also once the frame says it is ready, in case the theme changed while it was loading.
+    const onReady = (event: MessageEvent) => {
+      if (event.source === frame.current?.contentWindow && event.data?.type === "biogl:ready") sendGround();
+    };
+    sendGround();
+    window.addEventListener("message", onReady);
+    return () => window.removeEventListener("message", onReady);
+  }, [theme]);
   return (
     <Link to={`/components/${item.name}`} className={`card ${className ?? ""}`}>
       <div className="card-media">
-        {item.spec ? (
-          <iframe
-            src={frameUrl(item.name, { still: 1, rm: 1, bg: theme })}
-            title={item.title}
-            loading="lazy"
-            sandbox={frameSandbox}
-            tabIndex={-1}
-          />
-        ) : (
-          <Blank />
-        )}
+        {item.spec ? <iframe ref={frame} src={src} title={item.title} loading="lazy" sandbox={frameSandbox} tabIndex={-1} /> : <Blank />}
       </div>
       <span className="card-tag">
         <span className="card-title">{item.title}</span>
