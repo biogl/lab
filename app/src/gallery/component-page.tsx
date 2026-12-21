@@ -358,6 +358,12 @@ function Docs({ item, spec, values, code }: { item: Item; spec?: Component; valu
         {spec?.meta?.keys && (
           <Part id="keyboard" title="Keyboard">
             <table className="table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
               <tbody>
                 {Object.entries(spec.meta.keys).map(([key, action]) => (
                   <tr key={key}>
