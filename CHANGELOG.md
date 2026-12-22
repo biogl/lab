@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A new deploy no longer leaves cards blank for a browser that kept the previous frame pages.
+
 ## [0.2.3] - 2026-12-22
 
 ### Fixed

@@ -1,5 +1,6 @@
 // lab build: the gallery (out/site) and the frames (out/embed), as static files for Pages.
 // Pages does not rewrite URLs, so every route gets its own index.html.
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { build as viteBuild } from "vite";
@@ -53,8 +54,13 @@ export async function build(args: Args): Promise<void> {
     fail(args, { code: failed[0].code, file: failed[0].file, detail: "(run lab check --all)" }, 1);
   }
 
-  await viteBuild(viteConfig("site", root, { base: siteBase, embedUrl, outDir: site }));
   await viteBuild(viteConfig("embed", root, { base: embedBase, embedUrl, outDir: embed }));
+  // The frame page names its hashed files, so its own hash changes with any of them.
+  const embedVersion = createHash("sha256")
+    .update(readFileSync(join(embed, "frame.html")))
+    .digest("hex")
+    .slice(0, 8);
+  await viteBuild(viteConfig("site", root, { base: siteBase, embedUrl, embedVersion, outDir: site }));
 
   const components: (Built & { file: string; imports: string[] })[] = found.map(({ s, read }) => ({
     ...s,

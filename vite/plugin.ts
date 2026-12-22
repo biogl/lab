@@ -27,11 +27,12 @@ const IMPLICIT = ["react/jsx-runtime", "react/jsx-dev-runtime"];
 export type PluginOptions = {
   collection: string; // absolute path of the collection (the ui repo)
   embedUrl: string; // where the frames live, "" in dev (same origin)
+  embedVersion?: string; // the build of the frames, in their address
 };
 
 const BRAND_ZIP = "biogl-brand.zip";
 
-export function biogl({ collection, embedUrl }: PluginOptions): Plugin {
+export function biogl({ collection, embedUrl, embedVersion = "" }: PluginOptions): Plugin {
   const inCollection = (file?: string) => !!file && file.startsWith(collection + sep);
   const invalidate = (server: { moduleGraph: any }) => {
     const mod = server.moduleGraph.getModuleById(RESOLVED);
@@ -90,6 +91,7 @@ export function biogl({ collection, embedUrl }: PluginOptions): Plugin {
       const data = components.map(({ file, ...rest }) => rest);
       return [
         `export const embedUrl = ${JSON.stringify(embedUrl)};`,
+        `export const embedVersion = ${JSON.stringify(embedVersion)};`,
         `export const components = ${JSON.stringify(data)};`,
         `export const loaders = {\n${loaders}\n};`,
         `export const sources = {\n${sources}\n};`,
