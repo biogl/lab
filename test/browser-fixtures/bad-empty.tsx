@@ -1,7 +1,6 @@
 export const meta = {
   title: "Bad empty",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "Nothing at all is drawn here.",
   author: "your-github-handle",

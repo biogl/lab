@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Components live in the folder of their type (`button/`, `slider/`...), no longer of their subject (`cell/`, `dna/`...). The folder replaces `meta.type`; the subject stays in `meta.tags`.
+- The registry and the MCP server give a component's `type`, no longer its `category`.
+- `lab scope` lets a member change several components at once under a title about the repo (`refactor: ...`).
+
 ## [0.2.4] - 2026-12-22
 
 ### Fixed

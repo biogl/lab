@@ -38,9 +38,9 @@ test("the registry item installs the code people copy, with its packages but not
   const { registryItem, registryIndex } = await import("../cli/lib/registry.ts");
   const item = registryItem({
     name: "x",
-    category: "dna",
+    type: "slider",
     gesture: "idle",
-    rel: "dna/x.tsx",
+    rel: "slider/x.tsx",
     title: "X",
     caption: "An x.",
     source: "// code",

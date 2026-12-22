@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 export const meta = {
   title: "Bad spin",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A square that spins even when motion should stop.",
   author: "your-github-handle",

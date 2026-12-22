@@ -28,7 +28,7 @@ export const meta = { title: "Photo", author: "ada" };
 export default () => <img src={grid} alt={'import x from "./grid.png";'} />;
 `,
 );
-const code = deliver({ name: "photo", category: "cell", file, rel: "cell/photo/index.tsx" });
+const code = deliver({ name: "photo", type: "card", file, rel: "card/photo/index.tsx" });
 const URL_OF_GRID = "https://biogl.github.io/ui/r/photo/grid.png";
 
 test("the copied code holds its files, and nothing else changes", () => {
@@ -67,7 +67,7 @@ test("the prompt tells an agent to download the picture, and only then", () => {
 });
 
 test("shadcn gets a folder component as one file with its own name", () => {
-  const base = { name: "photo", category: "cell", title: "", caption: "", gesture: "", type: "", tags: [], source: code, imports: [] };
-  assert.equal(registryItem({ ...base, rel: "cell/photo/index.tsx" }).files[0].path, "cell/photo.tsx");
-  assert.equal(registryItem({ ...base, rel: "cell/photo.tsx" }).files[0].path, "cell/photo.tsx");
+  const base = { name: "photo", title: "", caption: "", gesture: "", type: "card", tags: [], source: code, imports: [] };
+  assert.equal(registryItem({ ...base, rel: "card/photo/index.tsx" }).files[0].path, "card/photo.tsx");
+  assert.equal(registryItem({ ...base, rel: "card/photo.tsx" }).files[0].path, "card/photo.tsx");
 });

@@ -1,4 +1,4 @@
-// The command line's own errors: wrong arguments, an unknown category, a stray file at the root,
+// The command line's own errors: wrong arguments, an unknown type, a stray file at the root,
 // nothing to check. Each runs lab for real and reads its JSON.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -24,8 +24,10 @@ test("an unknown command is a usage error", () => {
   assert.deepEqual(run(empty(), "frobnicate"), { status: 2, codes: ["E_USAGE"] });
 });
 
-test("lab new refuses a category that does not exist", () => {
-  assert.deepEqual(run(empty(), "new", "nowhere/thing").codes, ["E_CATEGORY"]);
+test("lab new refuses a type that does not exist", () => {
+  assert.deepEqual(run(empty(), "new", "nowhere/thing").codes, ["E_TYPE"]);
+  // A name every object inherits is not a type either.
+  assert.deepEqual(run(empty(), "new", "constructor/thing").codes, ["E_TYPE"]);
 });
 
 test("lab root refuses a stray entry at the root of a collection", () => {
@@ -39,6 +41,6 @@ test("lab root refuses a stray entry at the root of a collection", () => {
 test("lab pack on a component that is not there", () => {
   const dir = empty();
   const to = empty();
-  mkdirSync(join(dir, "dna"));
-  assert.deepEqual(run(dir, "pack", "dna/ghost", "--to", to).codes, ["E_NO_COMPONENT"]);
+  mkdirSync(join(dir, "slider"));
+  assert.deepEqual(run(dir, "pack", "slider/ghost", "--to", to).codes, ["E_NO_COMPONENT"]);
 });

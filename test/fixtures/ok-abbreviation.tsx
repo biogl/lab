@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 export const meta = {
   title: "Helix unzip",
   gesture: "drag",
-  type: "loader",
   tags: ["dna"],
   caption: "DNA opens like a zipper, e.g. one turn every {bpPerTurn} base pairs.",
   author: "pieetie",

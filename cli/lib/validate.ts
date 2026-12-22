@@ -12,7 +12,6 @@ import {
   REF_PATTERN,
   TAG_PATTERN,
   TEMPLATE,
-  TYPES,
   isAllowedImport,
   type ErrorCode,
 } from "../../contract/index.ts";
@@ -24,7 +23,7 @@ import { importedAssets } from "./deliver.ts";
 
 export type ComponentReport = {
   name: string;
-  category: string;
+  type: string;
   file: string;
   ok: boolean;
   errors: Problem[];
@@ -88,8 +87,7 @@ export function validate(spec: ComponentFile, read: ReadComponent): ComponentRep
     }
     const gesture = str("gesture");
     if (gesture && !(GESTURES as readonly string[]).includes(gesture)) at("E_GESTURE", metaAt);
-    if (meta.type === undefined) at("E_META_FIELD", metaAt, "(meta.type)");
-    else if (!(typeof meta.type === "string" && Object.hasOwn(TYPES, meta.type))) at("E_TYPE", metaAt);
+    if (Object.hasOwn(meta, "type")) at("E_TYPE", metaAt, "(meta.type)");
     if (meta.tags === undefined) at("E_META_FIELD", metaAt, "(meta.tags)");
     else if (!tagsOk(meta.tags)) at("E_TAGS", metaAt);
     const caption = str("caption");
@@ -201,7 +199,7 @@ export function validate(spec: ComponentFile, read: ReadComponent): ComponentRep
 function report(spec: ComponentFile, errors: Problem[], warnings: Problem[]): ComponentReport {
   return {
     name: spec.name,
-    category: spec.category,
+    type: spec.type,
     file: spec.file,
     ok: errors.length === 0,
     errors,

@@ -3,7 +3,6 @@ import { useState } from "react";
 export const meta = {
   title: "Bad slow",
   gesture: "hover",
-  type: "loader",
   tags: ["dna"],
   caption: "A square that blocks the page for 40 ms on each move of the pointer.",
   author: "your-github-handle",

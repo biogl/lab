@@ -7,10 +7,12 @@ const item: Item = {
   name: "heart-cell",
   title: "Heart cell",
   description: "A heart muscle cell contracts about once a second.",
-  files: [{ path: "cell/heart-cell.tsx", content: 'import { motion } from "motion/react"\nexport default function HeartCell() {}\n' }],
+  files: [
+    { path: "illustration/heart-cell.tsx", content: 'import { motion } from "motion/react"\nexport default function HeartCell() {}\n' },
+  ],
   meta: {
-    category: "cell",
     gesture: "idle",
+    type: "illustration",
     page: "https://example.com/components/heart-cell",
     params: { beat: { value: 1000, min: 600, max: 1500 } },
     keys: {},
@@ -45,7 +47,8 @@ test("three read-only tools", async () => {
 
 test("list and search give one line per component", async () => {
   assert.match((await tool("list_components", {})).content[0].text, /^heart-cell: Heart cell\. A heart muscle/);
-  assert.equal((await tool("list_components", { category: "dna" })).content[0].text, "No component yet.");
+  assert.match((await tool("list_components", { type: "illustration" })).content[0].text, /\(Illustrations\)$/);
+  assert.equal((await tool("list_components", { type: "button" })).content[0].text, "No component yet.");
   assert.match((await tool("search_components", { query: "heart" })).content[0].text, /^heart-cell/);
   assert.match((await tool("search_components", { query: "heart neuron" })).content[0].text, /^Nothing matches/);
 });

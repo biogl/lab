@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 export const meta = {
   title: "the helix that unzips slowly",
   gesture: "drag",
-  type: "loader",
   tags: ["dna"],
   caption: "The double helix opens base pair by base pair, like a zipper.",
   author: "pieetie",

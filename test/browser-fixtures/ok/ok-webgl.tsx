@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 export const meta = {
   title: "Ok webgl",
   gesture: "idle",
-  type: "scene",
   tags: ["cell"],
   caption: "A WebGL canvas drawn once, when it changes size.",
   author: "your-github-handle",

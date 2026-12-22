@@ -9,13 +9,12 @@ export type Author = { name: string; url: string; avatar: string };
 
 export type Component = {
   name: string;
-  category: string;
+  /** What it is: its folder, one of lab/contract/kinds.ts. */
+  type: string;
   rel: string;
   meta: {
     title: string;
     gesture: string;
-    /** What it is, from lab/contract/kinds.ts. */
-    type?: string;
     /** What it is about: free words. */
     tags?: string[];
     caption: string;

@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 export const meta = {
   title: "Bad shadow",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A square inside a shadow root, which the share image cannot see.",
   author: "your-github-handle",

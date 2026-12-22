@@ -82,7 +82,7 @@ export function biogl({ collection, embedUrl, embedVersion = "" }: PluginOptions
       const components = findComponents(collection).map((s) => {
         const read = readComponent(s.file, s.rel);
         this.addWatchFile(s.file);
-        return { name: s.name, category: s.category, rel: s.rel, file: s.file, ...read.exports };
+        return { name: s.name, type: s.type, rel: s.rel, file: s.file, ...read.exports };
       });
       const loaders = components.map((s) => `  ${JSON.stringify(s.name)}: () => import(${JSON.stringify(s.file)}),`).join("\n");
       const sources = components

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 export const meta = {
   title: "Helix unzip",
   gesture: "drag",
-  type: "loader",
   tags: ["dna"],
   caption: "One sentence that says what the component shows.",
   author: "pieetie",

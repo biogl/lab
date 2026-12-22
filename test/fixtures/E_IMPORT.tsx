@@ -4,7 +4,6 @@ import _ from "lodash"
 export const meta = {
   title: "Helix unzip",
   gesture: "drag",
-  type: "loader",
   tags: ["dna"],
   caption: "The double helix opens base pair by base pair, like a zipper.",
   author: "pieetie",

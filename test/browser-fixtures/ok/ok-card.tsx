@@ -3,7 +3,6 @@ import { useState } from "react";
 export const meta = {
   title: "Ok card",
   gesture: "press",
-  type: "card",
   tags: ["cell"],
   caption: "A card in plain HTML, with a style sheet, a canvas and an input.",
   author: "your-github-handle",

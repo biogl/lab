@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 export const meta = {
   title: "Bad canvas",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A canvas sized once, then stretched when its parent changes.",
   author: "your-github-handle",

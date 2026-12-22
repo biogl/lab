@@ -14,7 +14,7 @@ import { record } from "./commands/record.ts";
 
 const COMMANDS = {
   doctor: { run: doctor, help: "Check Node, pnpm and the browsers, and say how to fix each." },
-  new: { run: create, help: "Create a component from the template: lab new <category>/<name>." },
+  new: { run: create, help: "Create a component from the template: lab new <type>/<name>." },
   dev: { run: dev, help: "Open the gallery locally, with hot reload." },
   check: {
     run: check,
@@ -25,7 +25,7 @@ const COMMANDS = {
     run: record,
     help: "Take the poster of each component (its link preview, 1200 x 630) into out/posters. No name: every one. lab build takes them too.",
   },
-  pack: { run: pack, help: "Copy a component from a private workshop into the collection: lab pack <category>/<name> --to <folder>." },
+  pack: { run: pack, help: "Copy a component from a private workshop into the collection: lab pack <type>/<name> --to <folder>." },
   build: { run: build, help: "Build the gallery, the frames, llms.txt and one .md page per component." },
   root: { run: root, help: "Check that the root of the collection holds only allowed files." },
   mcp: { run: mcp, help: "Run the biogl MCP server over stdio, for agents. --registry <url or folder>." },

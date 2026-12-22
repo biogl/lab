@@ -1,7 +1,6 @@
 export const meta = {
   title: "Cell",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A cell that breathes.",
   author: "pieetie",
