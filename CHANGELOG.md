@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-22
+
 ### Fixed
 
 - A new deploy no longer leaves cards blank for a browser that kept the previous frame pages.
@@ -48,7 +50,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/biogl/lab/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/biogl/lab/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/biogl/lab/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/biogl/lab/compare/v0.2.0...v0.2.1
