@@ -1,7 +1,6 @@
 export const meta = {
   title: "Bad touch",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A square that gives the finger back to the page.",
   author: "your-github-handle",

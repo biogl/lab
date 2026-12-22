@@ -3,7 +3,6 @@ if (Date.now() > 0) throw new Error("broken at load");
 export const meta = {
   title: "Bad load",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A file that throws as soon as it is loaded.",
   author: "your-github-handle",

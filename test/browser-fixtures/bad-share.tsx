@@ -1,7 +1,6 @@
 export const meta = {
   title: "Bad share",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A drawing that cannot be turned into an image.",
   author: "your-github-handle",

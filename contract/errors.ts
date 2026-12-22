@@ -1,8 +1,7 @@
 // Every error code lab can print. One line each, with the fix.
 export const ERRORS = {
-  E_NO_COMPONENT: "No component found. Run lab new <category>/<name>.",
+  E_NO_COMPONENT: "No component found. Run lab new <type>/<name>.",
   E_PARSE: "The file does not parse.",
-  E_CATEGORY: "The folder is not a known category.",
   E_NAME: "The name must be kebab-case, 2 to 32 characters.",
   E_NAME_TAKEN: "Another component already uses this name.",
   E_EXPORT_MISSING: "A required export is missing: meta and a default component.",
@@ -10,7 +9,7 @@ export const ERRORS = {
   E_META_FIELD: "A required meta field is missing or has the wrong type.",
   E_TITLE: "meta.title must be 1 to 3 words, 24 characters or less, starting with a capital.",
   E_GESTURE: "meta.gesture is not a known gesture.",
-  E_TYPE: "meta.type is not a known type (lab/contract/kinds.ts).",
+  E_TYPE: "The folder is not a known type (lab/contract/kinds.ts), or meta.type is set: the folder already says it.",
   E_TAGS: 'meta.tags must hold 1 to 5 different words about the subject, lowercase, words joined by a hyphen ("cell-division").',
   E_CAPTION: "meta.caption must be one sentence of 120 characters or less, with no emoji, no '!' and no middle dot.",
   E_CAPTION_FACT: "Every {fact} cited in meta.caption must exist in facts.",
@@ -30,7 +29,7 @@ export const ERRORS = {
   E_USAGE: "Wrong arguments.",
   E_PACK: "The component does not pass lab check --browser, so it was not packed.",
   E_SCOPE: "A pull request changes exactly one component, and nothing else.",
-  E_PR_TITLE: "The title must be Add <category>/<name>, or Fix <category>/<name>: what changed.",
+  E_PR_TITLE: "The title must be Add <type>/<name>, or Fix <type>/<name>: what changed.",
   E_BROWSER: "The browser checks need Playwright and its browsers: npx playwright@1.66.0 install chromium webkit.",
   E_BROWSER_CRASH: "The component did not load in the browser.",
   E_BROWSER_CONSOLE: "The component logs an error in the browser.",

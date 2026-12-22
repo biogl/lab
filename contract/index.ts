@@ -1,7 +1,6 @@
 // The contract of a component. This folder is the only source of the rules:
 // the CLI, the gallery and llms.txt all read from here.
 export { CONTRACT_VERSION } from "./version.ts";
-export { CATEGORIES, type Category } from "./categories.ts";
 export { GESTURES, type Gesture } from "./gestures.ts";
 export { TYPES, TAG_PATTERN, type ComponentType } from "./kinds.ts";
 export { ALLOWED_IMPORTS, isAllowedImport, packageOf, packagesToInstall } from "./allowlist.ts";

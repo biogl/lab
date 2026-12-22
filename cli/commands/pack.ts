@@ -14,12 +14,12 @@ export async function pack(args: Args): Promise<void> {
   const from = process.cwd();
   const target = args.positional[0];
   const to = args.flags.to ? resolve(String(args.flags.to)) : undefined;
-  if (!target || !to) fail(args, { code: "E_USAGE", detail: "Use lab pack <category>/<name> --to <collection folder>." });
+  if (!target || !to) fail(args, { code: "E_USAGE", detail: "Use lab pack <type>/<name> --to <collection folder>." });
   if (!existsSync(to) || !statSync(to).isDirectory()) fail(args, { code: "E_USAGE", detail: `No folder at ${to}.` });
   if (to === from) fail(args, { code: "E_USAGE", detail: "--to must be another folder than this one." });
 
-  const [category, name] = target.split("/");
-  const found = findComponents(from).find((s) => s.category === category && s.name === name);
+  const [type, name] = target.split("/");
+  const found = findComponents(from).find((s) => s.type === type && s.name === name);
   if (!found) fail(args, { code: "E_NO_COMPONENT", detail: `No ${target} in ${from}.` }, 1);
 
   const read = readComponent(found.file, found.rel);
@@ -59,12 +59,7 @@ export async function pack(args: Args): Promise<void> {
   cpSync(source, dest, { recursive: true, errorOnExist: true });
 
   const rel = relative(to, dest);
-  const steps = [
-    `cd ${JSON.stringify(to)}`,
-    `git switch -c add/${category}-${name}`,
-    `git add ${rel}`,
-    `git commit -m "Add ${category}/${name}"`,
-  ];
+  const steps = [`cd ${JSON.stringify(to)}`, `git switch -c add/${type}-${name}`, `git add ${rel}`, `git commit -m "Add ${type}/${name}"`];
   say(args, `Packed ${target} into ${rel}. Nothing was committed. Next:\n\n  ${steps.join("\n  ")}`);
   finish(args, { ok: true, file: dest, steps, measures });
 }

@@ -2,7 +2,7 @@
 
 lab has five main folders. Each one has one job.
 
-- `contract/` is the only source of the rules: the file name of a component (`<category>/<name>.tsx`), categories, gestures, the allow list, limits, error codes. Everything else reads from here.
+- `contract/` is the only source of the rules: the file name of a component (`<type>/<name>.tsx`), types, gestures, the allow list, limits, error codes. Everything else reads from here.
 - `cli/` is the command line. `cli/index.ts` routes to one file per command in `cli/commands/`. `cli/lib/` reads a TSX component without running it (`read.ts`, with oxc-parser; it reads through `as const` and `satisfies`, and skips `import type`), then checks it (`validate.ts`).
 - `vite/` holds the Vite plugin. It lists the components of a collection in a virtual module, and resolves their imports from lab's own folder. Only packages on the allow list resolve.
 - `app/` is what the browser runs. `app/index.html` is the gallery. `app/frame.html` runs one component alone, inside a sandboxed iframe.

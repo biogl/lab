@@ -16,7 +16,6 @@ let n = 0;
 const META: Record<string, string> = {
   title: `"Cell"`,
   gesture: `"idle"`,
-  type: `"loader"`,
   tags: `["dna"]`,
   caption: `"A cell that breathes."`,
   author: `"pieetie"`,
@@ -36,7 +35,7 @@ function source({ meta = {}, head = "", body = "", tail = "", noDefault = false 
 function check(c: Case) {
   const file = join(dir, `c${n++}.tsx`);
   writeFileSync(file, source(c));
-  return validate({ name: "cell", category: "dna", file, rel: file }, readComponent(file, file));
+  return validate({ name: "cell", type: "slider", file, rel: file }, readComponent(file, file));
 }
 
 const label = (e: { code: string; detail?: string }) => `${e.code}${e.detail ? ` ${e.detail}` : ""}`;
@@ -85,7 +84,7 @@ test("an author: a GitHub handle or { name, url, avatar }, never the template's"
 
 test("gesture, type, keys, duration and ground", () => {
   only({ meta: { gesture: `"wave"` } }, "E_GESTURE");
-  only({ meta: { type: `"toString"` } }, "E_TYPE");
+  only({ meta: { type: `"loader"` } }, "E_TYPE (meta.type)"); // its folder says it
   only({ meta: { gesture: `"drag"` } }, "E_KEYS");
   only({ meta: { duration: "100" } }, "E_DURATION");
   only({ meta: { ground: `"grey"` } }, "E_GROUND");
@@ -170,7 +169,7 @@ test("a component may import the assets of its own folder, and only those", () =
   const credits = `[{ file: "grid.png", source: "self", license: "CC0" }]`;
   const codes = (from: string) => {
     writeFileSync(file, source({ head: `import grid from "${from}"`, meta: { credits } }));
-    return validate({ name: "photo", category: "dna", file, rel: file }, readComponent(file, file)).errors.map(label);
+    return validate({ name: "photo", type: "slider", file, rel: file }, readComponent(file, file)).errors.map(label);
   };
   assert.deepEqual(codes("./grid.png"), []);
   for (const bad of ["../grid.png", "./other.png", "./photo/grid.png", "./index.tsx", "/grid.png"])

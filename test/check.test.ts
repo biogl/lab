@@ -13,7 +13,7 @@ const fixtures = join(here, "fixtures");
 const components = (dir: string) => readdirSync(dir).filter((f) => f.endsWith(COMPONENT_EXT));
 
 function run(file: string, name = "helix-unzip") {
-  return validate({ name, category: "dna", file, rel: file }, readComponent(file, file));
+  return validate({ name, type: "slider", file, rel: file }, readComponent(file, file));
 }
 
 function failsWith(file: string, code: string) {
@@ -40,7 +40,6 @@ const TESTED_IN: Partial<Record<ErrorCode, string>> = {
   W_BROWSER_GESTURE: "browser.test.ts",
   W_BROWSER_GROUND: "browser.test.ts",
   E_NO_COMPONENT: "cli.test.ts",
-  E_CATEGORY: "cli.test.ts",
   E_ROOT: "cli.test.ts",
   E_USAGE: "cli.test.ts",
   E_NAME_TAKEN: "pack.test.ts",
@@ -62,7 +61,7 @@ const covered = new Set<string>([
 ]);
 
 test("the witness passes", () => {
-  const report = run(join(here, "witness/dna/helix-unzip.tsx"));
+  const report = run(join(here, "witness/slider/helix-unzip.tsx"));
   assert.deepEqual(report.errors, []);
 });
 
@@ -95,12 +94,11 @@ for (const entry of components(join(fixtures, "bypass"))) {
 }
 
 test("a bad name fails", () => {
-  const report = run(join(here, "witness/dna/helix-unzip.tsx"), "Helix_Unzip");
+  const report = run(join(here, "witness/slider/helix-unzip.tsx"), "Helix_Unzip");
   assert.ok(report.errors.some((e) => e.code === "E_NAME"));
 });
 
-test("names inherited from Object are not types, facts or categories", () => {
-  failsWith(join(fixtures, "proto", "type.tsx"), "E_TYPE");
+test("names inherited from Object are not facts", () => {
   failsWith(join(fixtures, "proto", "caption.tsx"), "E_CAPTION_FACT");
 });
 

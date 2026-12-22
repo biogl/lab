@@ -4,16 +4,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { build as viteBuild } from "vite";
-import {
-  CATEGORIES,
-  CONTRACT_VERSION,
-  GALLERY_URL,
-  GESTURES,
-  SITE_PAGES,
-  fillCaption,
-  linkAssets,
-  type Param,
-} from "../../contract/index.ts";
+import { CONTRACT_VERSION, GALLERY_URL, GESTURES, SITE_PAGES, TYPES, fillCaption, linkAssets, type Param } from "../../contract/index.ts";
 import { fail, finish, formatProblem, say, type Args } from "../lib/output.ts";
 import { validate } from "../lib/validate.ts";
 import { readComponent } from "../lib/read.ts";
@@ -102,12 +93,11 @@ export async function build(args: Args): Promise<void> {
     writeFileSync(join(site, "components", `${s.name}.md`), markdown(s, linkAssets(source)));
     const item = registryItem({
       name: s.name,
-      category: s.category,
       rel: s.rel,
       title: s.meta?.title ?? s.name,
       caption: caption(s),
       gesture: s.meta?.gesture ?? "idle",
-      type: s.meta?.type ?? "",
+      type: s.type,
       tags: s.meta?.tags ?? [],
       source,
       imports: s.imports,
@@ -182,7 +172,7 @@ function sitemap(urls: string[]): string {
   ].join("\n");
 }
 
-type Built = { name: string; category: string; rel: string; file?: string; meta?: any; facts?: any; params?: Record<string, Param> };
+type Built = { name: string; type: string; rel: string; file?: string; meta?: any; facts?: any; params?: Record<string, Param> };
 
 const caption = (s: Built): string => fillCaption(s.meta?.caption, s.facts);
 
@@ -194,7 +184,7 @@ function markdown(s: Built, source: string): string {
     caption(s),
     "",
     `- Gesture: ${s.meta?.gesture ?? "?"}`,
-    ...(s.meta?.type ? [`- Type: ${s.meta.type}`] : []),
+    `- Type: ${s.type}`,
     ...(s.meta?.tags?.length ? [`- Tags: ${s.meta.tags.join(", ")}`] : []),
     ...(s.meta?.ref ? [`- Inspired by: ${s.meta.ref}`] : []),
     `- File: ${s.rel}`,
@@ -214,7 +204,7 @@ export function llms(components: Built[], base: string): string {
     `> ${TAGLINE}`,
     "",
     `Contract version ${CONTRACT_VERSION}. One component is one React file: a meta export and a default component, plus optional facts, params and demo.`,
-    `Gestures: ${GESTURES.join(", ")}. Categories: ${Object.keys(CATEGORIES).join(", ")}.`,
+    `Gestures: ${GESTURES.join(", ")}. Types: ${Object.keys(TYPES).join(", ")}.`,
     "",
     "## Components",
     "",

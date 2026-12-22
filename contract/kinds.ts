@@ -1,6 +1,6 @@
-// What a component is. Each one has exactly one type, from this closed list, so the gallery can
-// file it. Its subject (cell, dna, neuron...) goes in meta.tags, which are free.
-// Adding a type takes a new version of lab.
+// What a component is. It lives in the folder of its type, one of this closed list, and the gallery
+// files it the same way. Its subject (cell, dna, neuron...) goes in meta.tags, which are free.
+// The type never shows in a public URL. Adding one takes a new version of lab.
 export const TYPES = {
   background: "Backgrounds",
   hero: "Heroes",

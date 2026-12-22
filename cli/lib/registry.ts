@@ -4,7 +4,6 @@ import { COMPONENT_EXT, COMPONENT_INDEX, GALLERY_URL, componentUrl, packagesToIn
 
 export type RegistryInput = {
   name: string;
-  category: string;
   rel: string;
   title: string;
   caption: string;
@@ -26,11 +25,10 @@ export function registryItem(c: RegistryInput) {
     title: c.title,
     description: c.caption,
     ...(dependencies.length ? { dependencies } : {}),
-    // A folder component (cell/photo/index.tsx) is delivered as one file too, under its own name.
+    // A folder component (card/photo/index.tsx) is delivered as one file too, under its own name.
     files: [{ path: c.rel.replace(`/${COMPONENT_INDEX}`, COMPONENT_EXT), type: "registry:component", content: c.source }],
     // Ours, beside the shadcn fields: what the MCP server and other agents need to pick and use it.
     meta: {
-      category: c.category,
       gesture: c.gesture,
       type: c.type,
       tags: c.tags,

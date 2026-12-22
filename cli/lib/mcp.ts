@@ -1,7 +1,7 @@
 // The biogl MCP server: lets an agent (Claude Code, Cursor, any MCP client) find a component and add
 // it to a project. It reads the same registry as `npx shadcn add`, so it never runs component code.
 // MCP over stdio is JSON-RPC 2.0, one message per line; this file answers one message at a time.
-import { CATEGORIES, integrationPrompt, registryUrl, type Param } from "../../contract/index.ts";
+import { TYPES, integrationPrompt, registryUrl, type Param } from "../../contract/index.ts";
 
 export type Item = {
   name: string;
@@ -10,9 +10,8 @@ export type Item = {
   dependencies?: string[];
   files: { path: string; content?: string }[];
   meta: {
-    category: string;
     gesture: string;
-    type?: string;
+    type: string;
     tags?: string[];
     page: string;
     params: Record<string, Param>;
@@ -32,10 +31,10 @@ const TOOLS = [
   {
     name: "list_components",
     title: "List biogl components",
-    description: "Every biogl component: name, title, one sentence, category. Optionally only one category.",
+    description: "Every biogl component: name, title, one sentence, type (button, slider...). Optionally only one type.",
     inputSchema: {
       type: "object",
-      properties: { category: { type: "string", enum: Object.keys(CATEGORIES), description: "Only this category." } },
+      properties: { type: { type: "string", enum: Object.keys(TYPES), description: "Only this type." } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -101,8 +100,8 @@ async function call(tool: string, args: Record<string, unknown>, registry: Regis
   const text = (t: string, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError ? { isError } : {}) });
   try {
     if (tool === "list_components") {
-      const category = typeof args.category === "string" ? args.category : undefined;
-      const items = (await registry.index()).filter((i) => !category || i.meta.category === category);
+      const type = typeof args.type === "string" ? args.type : undefined;
+      const items = (await registry.index()).filter((i) => !type || i.meta.type === type);
       return text(items.length ? items.map(line).join("\n") : "No component yet.");
     }
     if (tool === "search_components") {
@@ -132,8 +131,8 @@ async function call(tool: string, args: Record<string, unknown>, registry: Regis
   }
 }
 
-const categoryName = (c: string) => (Object.hasOwn(CATEGORIES, c) ? CATEGORIES[c as keyof typeof CATEGORIES] : "");
-const line = (i: Item) => `${i.name}: ${i.title}. ${i.description} (${categoryName(i.meta.category) || i.meta.category})`;
+const typeName = (t: string) => (Object.hasOwn(TYPES, t) ? TYPES[t as keyof typeof TYPES] : t);
+const line = (i: Item) => `${i.name}: ${i.title}. ${i.description} (${typeName(i.meta.type)})`;
 
 /** Every word of the query must appear somewhere; the name and title weigh more than the sentence. */
 export function search(items: Item[], query: string): Item[] {
@@ -144,8 +143,7 @@ export function search(items: Item[], query: string): Item[] {
   if (words.length === 0) return [];
   const scored = items.map((i) => {
     const strong = `${i.name} ${i.title}`.toLowerCase();
-    const weak =
-      `${i.description} ${i.meta.type ?? ""} ${(i.meta.tags ?? []).join(" ")} ${i.meta.category} ${categoryName(i.meta.category)}`.toLowerCase();
+    const weak = `${i.description} ${i.meta.type} ${typeName(i.meta.type)} ${(i.meta.tags ?? []).join(" ")}`.toLowerCase();
     let score = 0;
     for (const w of words) {
       if (strong.includes(w)) score += 3;

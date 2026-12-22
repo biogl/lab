@@ -1,7 +1,6 @@
 export const meta = {
   title: "Bad tall",
   gesture: "idle",
-  type: "loader",
   tags: ["dna"],
   caption: "A column that ignores the height of its parent.",
   author: "your-github-handle",

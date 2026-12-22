@@ -34,10 +34,10 @@ type Found = { code: string }[];
 
 test("the browser checks catch what the static checks cannot", options, () => {
   const root = mkdtempSync(join(tmpdir(), "biogl-browser-"));
-  mkdirSync(join(root, "dna"));
-  copyFileSync(join(here, "witness", "dna", "helix-unzip.tsx"), join(root, "dna", "helix-unzip.tsx"));
+  mkdirSync(join(root, "slider"));
+  copyFileSync(join(here, "witness", "slider", "helix-unzip.tsx"), join(root, "slider", "helix-unzip.tsx"));
   for (const dir of [join(here, "browser-fixtures"), join(here, "browser-fixtures", "ok")])
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".tsx"))) copyFileSync(join(dir, f), join(root, "dna", f));
+    for (const f of readdirSync(dir).filter((f) => f.endsWith(".tsx"))) copyFileSync(join(dir, f), join(root, "slider", f));
   const r = spawnSync(process.execPath, [lab, "check", "--all", "--browser", "--json"], { cwd: root, encoding: "utf8" });
   const { components } = JSON.parse(r.stdout) as { components: { name: string; errors: Found; warnings: Found }[] };
   const found = Object.fromEntries(
@@ -58,10 +58,10 @@ test("the browser checks catch what the static checks cannot", options, () => {
 
 test("lab pack refuses a component the browsers refuse", options, () => {
   const base = mkdtempSync(join(tmpdir(), "biogl-pack-browser-"));
-  mkdirSync(join(base, "workshop", "dna"), { recursive: true });
+  mkdirSync(join(base, "workshop", "slider"), { recursive: true });
   mkdirSync(join(base, "ui"));
-  copyFileSync(join(here, "browser-fixtures", "bad-empty.tsx"), join(base, "workshop", "dna", "bad-empty.tsx"));
-  const r = spawnSync(process.execPath, [lab, "pack", "dna/bad-empty", "--to", join(base, "ui"), "--json"], {
+  copyFileSync(join(here, "browser-fixtures", "bad-empty.tsx"), join(base, "workshop", "slider", "bad-empty.tsx"));
+  const r = spawnSync(process.execPath, [lab, "pack", "slider/bad-empty", "--to", join(base, "ui"), "--json"], {
     cwd: join(base, "workshop"),
     encoding: "utf8",
   });
@@ -69,5 +69,5 @@ test("lab pack refuses a component the browsers refuse", options, () => {
   const [error] = JSON.parse(r.stdout).errors;
   assert.equal(error.code, "E_PACK");
   assert.match(error.detail, /E_BROWSER_EMPTY/);
-  assert.ok(!existsSync(join(base, "ui", "dna")));
+  assert.ok(!existsSync(join(base, "ui", "slider")));
 });
