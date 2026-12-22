@@ -10,6 +10,7 @@ export type Target = "dev" | "site" | "embed";
 export type ConfigOptions = {
   base?: string;
   embedUrl?: string;
+  embedVersion?: string;
   outDir?: string;
   port?: number;
 };
@@ -29,7 +30,7 @@ export function viteConfig(target: Target, collection: string, opts: ConfigOptio
     root: APP_ROOT,
     base: opts.base ?? "/",
     logLevel: target === "dev" ? "info" : "warn",
-    plugins: [react(), biogl({ collection, embedUrl: opts.embedUrl ?? "" })],
+    plugins: [react(), biogl({ collection, embedUrl: opts.embedUrl ?? "", embedVersion: opts.embedVersion })],
     server: { port: opts.port ?? 5210, fs: { allow: [LAB_ROOT, collection] } },
     build: input ? { outDir: opts.outDir, emptyOutDir: true, rollupOptions: { input }, assetsInlineLimit } : undefined,
   };

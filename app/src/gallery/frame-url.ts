@@ -1,5 +1,5 @@
 // Where a component's frame lives: the gallery's own server in dev, the embed URL in a build.
-import { embedUrl } from "virtual:biogl/components";
+import { embedUrl, embedVersion } from "virtual:biogl/components";
 
 export function frameUrl(name: string, options: Record<string, string | number | undefined> = {}): string {
   const query = new URLSearchParams();
@@ -8,8 +8,9 @@ export function frameUrl(name: string, options: Record<string, string | number |
     query.set("s", name);
     return `${import.meta.env.BASE_URL}frame.html?${query}`;
   }
-  const q = query.toString();
-  return `${embedUrl}${name}/${q ? `?${q}` : ""}`;
+  // A browser may keep the frame page of an earlier deploy, whose files are gone: a new build is a new address.
+  query.set("v", embedVersion);
+  return `${embedUrl}${name}/?${query}`;
 }
 
 // In a build the frame runs sandboxed: without allow-same-origin its origin is opaque, so it
