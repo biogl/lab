@@ -110,6 +110,9 @@ async function styled(scene: HTMLElement): Promise<HTMLElement> {
       if (upsideDown && /^(box|text)-shadow$/.test(p)) value = flipShadow(value);
       out += `${p}:${value.includes("url(") ? await embedded(value) : value};`;
     }
+    // "0px 0px" is what an empty div gives too, but there it means its middle: an svg part turned around
+    // the corner of its drawing would turn around its center.
+    if (of instanceof SVGElement) out += `transform-origin:${s.transformOrigin};`;
     return out;
   };
 
