@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- In the share image and video, a turned or scaled part of an svg stays in its place.
+- On a narrow phone, a long name in the table of props no longer widens the page.
+
 ## [0.4.1] - 2026-12-27
 
 ### Changed

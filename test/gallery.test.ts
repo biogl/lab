@@ -14,6 +14,21 @@ const pw = await loadPlaywright();
 const browser = await pw?.chromium.launch().catch(() => pw.chromium.launch({ channel: "chrome" }).catch(() => null));
 const options = { skip: browser ? false : "no Chromium or Chrome", timeout: 120_000 };
 
+// A red square drawn at the right of an svg, turned around its corner: it shows at the bottom left.
+const TURNED = `export const meta = { title: "Turned", gesture: "hover", tags: ["test"], author: "biogl", caption: "A turned square." };
+export const params = { sideOfTheSquareInPixels: { value: "aVeryLongChoiceWithoutAnySpace", options: ["aVeryLongChoiceWithoutAnySpace", "b"] } };
+export default function Turned() {
+  return (
+    <div style={{ width: "100%", height: "100%" }}>
+      <style>{".turned{display:block}"}</style>
+      <svg className="turned" width="200" height="200">
+        <g transform="rotate(90)"><rect x="150" y="-50" width="50" height="50" fill="#f00" /></g>
+      </svg>
+    </div>
+  );
+}
+`;
+
 let out = "";
 let server: PreviewServer;
 const site = `http://localhost:${PORT}/ui/`;
@@ -27,6 +42,8 @@ before(async () => {
   for (let i = 1; i <= COUNT; i++) {
     writeFileSync(join(root, "slider", `helix-${i}.tsx`), source.replace(/title: "[^"]*"/, `title: "Helix ${i}"`));
   }
+  mkdirSync(join(root, "icon"));
+  writeFileSync(join(root, "icon", "turned.tsx"), TURNED);
   const embedUrl = `${site}embed/`;
   await build(viteConfig("site", root, { base: "/ui/", embedUrl, embedVersion: "test", outDir: out }));
   await build(viteConfig("embed", root, { base: "/ui/embed/", embedUrl, outDir: join(out, "embed") }));
@@ -35,6 +52,8 @@ before(async () => {
     mkdirSync(join(out, "embed", `helix-${i}`));
     writeFileSync(join(out, "embed", `helix-${i}`, "index.html"), page);
   }
+  mkdirSync(join(out, "embed/turned"));
+  writeFileSync(join(out, "embed/turned/index.html"), page);
   // The frame has an opaque origin: its scripts load only if the server allows any origin, as Pages does.
   server = await preview({
     root,
@@ -81,6 +100,9 @@ for (const width of [393, 320]) {
   test(`at ${width} px nothing sticks out of the window`, options, async () => {
     const page = await open("components?page=5", width);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.goto(`${site}components/turned`);
+    await page.locator(".table").first().waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.goto(`${site}components/helix-1`);
     await page.getByRole("button", { name: "Share" }).click();
     const [box, post] = [await page.locator("dialog").boundingBox(), await page.getByRole("button", { name: "Post on X" }).boundingBox()];
@@ -115,5 +137,29 @@ test("the settings survive a look at the code", options, async () => {
   const src = new URL((await page.locator(".sheet-view iframe").getAttribute("src"))!);
   const name = await page.locator(".row-range input").first().getAttribute("aria-label");
   assert.equal(src.searchParams.get(`p.${name}`), set);
+  await page.close();
+});
+
+test("a turned part of an svg keeps its place in the share picture", options, async () => {
+  const page = await open("components/turned", 1280);
+  await page.frameLocator(".sheet-view iframe").locator(".turned").waitFor();
+  const red = await page.evaluate(async () => {
+    const frame = document.querySelector<HTMLIFrameElement>(".sheet-view iframe")!;
+    const blob = await new Promise<Blob>((done, fail) => {
+      addEventListener("message", ({ data }) => {
+        if (data?.type === "biogl:captured") done(data.blob);
+        if (data?.type === "biogl:capture-failed") fail(new Error(data.message));
+      });
+      frame.contentWindow!.postMessage({ type: "biogl:capture", kind: "image", id: 1 }, "*");
+    });
+    const image = await createImageBitmap(blob);
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, image.width, image.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 240 && data[i + 1] < 20) count++;
+    return count;
+  });
+  assert.ok(red > 1000, `${red} red pixels`);
   await page.close();
 });
