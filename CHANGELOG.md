@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-27
+
 ### Fixed
 
 - In the share video, an animation that waited for a frame when the recording began no longer starts late.
@@ -111,7 +113,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/biogl/lab/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/biogl/lab/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/biogl/lab/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/biogl/lab/compare/v0.4.0...v0.4.1
