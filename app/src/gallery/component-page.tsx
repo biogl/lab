@@ -80,6 +80,25 @@ export function ComponentPage({ item }: { item: Item }) {
   };
   useEffect(() => setBackground(theme), [theme]);
 
+  // The component's keys work before any click: while the stage is in view and nothing else has the
+  // focus, they go to the component instead of scrolling the page.
+  useEffect(() => {
+    const keys = Object.keys(spec?.meta?.keys ?? {});
+    const onKey = (e: KeyboardEvent) => {
+      const stage = frame.current;
+      if (!stage || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.activeElement !== document.body || !keys.includes(e.key === " " ? "Space" : e.key)) return;
+      const box = stage.getBoundingClientRect();
+      const seen = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+      if (seen < box.height / 2) return;
+      e.preventDefault();
+      stage.focus({ preventScroll: true });
+      stage.contentWindow?.postMessage({ type: "biogl:key", key: e.key, shiftKey: e.shiftKey }, "*");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [spec]);
+
   // The frame starts with the values and the ground set so far. The stage keeps the address it
   // opened with: a new address would reload the frame (a blank flash on every change), so later
   // changes go by message. The share popup opens its own frame, with the values of now.

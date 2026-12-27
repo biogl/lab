@@ -1,10 +1,11 @@
 // A card of the grid: the preview fills it, labelled inside.
 // A real component shows its frame, still. A placeholder shows an empty preview.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useTheme } from "./chrome.tsx";
 import { typeLabel, type Item } from "./catalog.ts";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
 import { Logo } from "./logo.tsx";
+import { GROUNDS } from "../frame/capture.ts";
 
 // The preview of a placeholder: one small component panel, the same everywhere, so the wall can be
 // pictured full; a row with a dot and a title, two lines, a green button.
@@ -24,6 +25,9 @@ export function Blank() {
   );
 }
 
+/** The narrowest width a component is previewed at, in px. */
+const PREVIEW = 336;
+
 // The card is only the demo: nothing written on it at rest. On hover its name rises in a small pill at
 // the bottom left (on a touch screen the pill stays).
 export function Card({ item, className }: { item: Item; className?: string }) {
@@ -41,9 +45,17 @@ export function Card({ item, className }: { item: Item; className?: string }) {
     window.addEventListener("message", onReady);
     return () => window.removeEventListener("message", onReady);
   }, [theme]);
+  // A component is drawn for a card of PREVIEW px: in a narrower one the whole preview shrinks, like a picture.
+  const media = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / PREVIEW)));
+    observer.observe(media.current!);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <Link to={`/components/${item.name}`} className={`card ${className ?? ""}`}>
-      <div className="card-media">
+    <Link to={`/components/${item.name}`} className={`card ${className ?? ""}`} style={{ "--ground": GROUNDS[theme].bg } as CSSProperties}>
+      <div className="card-media" ref={media} style={{ "--scale": scale } as CSSProperties}>
         {item.spec ? <iframe ref={frame} src={src} title={item.title} loading="lazy" sandbox={frameSandbox} tabIndex={-1} /> : <Blank />}
       </div>
       <span className="card-tag">

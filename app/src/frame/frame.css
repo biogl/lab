@@ -10,7 +10,9 @@ body,
 .scene {
   width: 100%;
   height: 100%;
-  touch-action: none;
+  /* A finger that goes up or down scrolls the page, even over the component; sideways or a tap is the
+     component's. A part that must be pulled up or down sets touch-action: none on itself alone. */
+  touch-action: pan-y;
   user-select: none;
 }
 

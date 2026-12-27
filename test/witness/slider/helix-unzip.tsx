@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 export const meta = {
   title: "Helix unzip",
@@ -42,14 +42,11 @@ export default function HelixUnzip({ pairs = 32 }: { pairs?: number }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") setOpen((o) => Math.min(1, o + 0.1));
-      if (e.key === "ArrowLeft") setOpen((o) => Math.max(0, o - 0.1));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    setOpen((o) => Math.min(1, Math.max(0, o + (e.key === "ArrowRight" ? 0.1 : -0.1))));
+  };
 
   const toOpen = (e: PointerEvent<SVGSVGElement>) => {
     const box = svg.current!.getBoundingClientRect();
@@ -78,6 +75,13 @@ export default function HelixUnzip({ pairs = 32 }: { pairs?: number }) {
       width="100%"
       height="100%"
       style={{ cursor: "ew-resize", display: "block" }}
+      role="slider"
+      aria-label="Opened base pairs"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(open * 100)}
+      tabIndex={0}
+      onKeyDown={onKey}
       onPointerDown={(e) => {
         dragging.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
