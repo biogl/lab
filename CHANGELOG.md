@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
 ### Changed
 
 - The script of a frame no longer carries the whole collection, and a page of cards starts only the frames within a screen of the window: a large collection loads almost as fast as a small one.
@@ -85,7 +87,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/biogl/lab/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/biogl/lab/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/biogl/lab/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/biogl/lab/compare/v0.2.3...v0.2.4
