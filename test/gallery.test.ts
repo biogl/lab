@@ -29,6 +29,25 @@ export default function Turned() {
 }
 `;
 
+// A small button at the left of its scene: the hand of the demo must find it, and a click must reach it.
+const PRESSED = `import { useState } from "react";
+export const meta = { title: "Pressed", gesture: "press", tags: ["test"], author: "biogl", caption: "A button.", duration: 3000 };
+export const scene = { width: 400, height: 300 };
+export const demo = [["wait", 300], ["click", 0.2, 0.5], ["wait", 9000]];
+export default function Pressed() {
+  const [on, set] = useState(false);
+  return (
+    <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}>
+      <div style={{ width: 300, height: 200, background: "#00f" }}>
+        <button type="button" aria-pressed={on} onClick={() => set(true)} style={{ width: 60, height: 200 }}>
+          Press
+        </button>
+      </div>
+    </div>
+  );
+}
+`;
+
 let out = "";
 let server: PreviewServer;
 const site = `http://localhost:${PORT}/ui/`;
@@ -44,6 +63,8 @@ before(async () => {
   }
   mkdirSync(join(root, "icon"));
   writeFileSync(join(root, "icon", "turned.tsx"), TURNED);
+  mkdirSync(join(root, "button"));
+  writeFileSync(join(root, "button", "pressed.tsx"), PRESSED);
   const embedUrl = `${site}embed/`;
   await build(viteConfig("site", root, { base: "/ui/", embedUrl, embedVersion: "test", outDir: out }));
   await build(viteConfig("embed", root, { base: "/ui/embed/", embedUrl, outDir: join(out, "embed") }));
@@ -52,8 +73,10 @@ before(async () => {
     mkdirSync(join(out, "embed", `helix-${i}`));
     writeFileSync(join(out, "embed", `helix-${i}`, "index.html"), page);
   }
-  mkdirSync(join(out, "embed/turned"));
-  writeFileSync(join(out, "embed/turned/index.html"), page);
+  for (const name of ["turned", "pressed"]) {
+    mkdirSync(join(out, "embed", name));
+    writeFileSync(join(out, "embed", name, "index.html"), page);
+  }
   // The frame has an opaque origin: its scripts load only if the server allows any origin, as Pages does.
   server = await preview({
     root,
@@ -161,5 +184,27 @@ test("a turned part of an svg keeps its place in the share picture", options, as
     return count;
   });
   assert.ok(red > 1000, `${red} red pixels`);
+  await page.close();
+});
+
+test("the share picture fills its card, and the demo plays in the video", options, async () => {
+  const page = await open("components/pressed", 1280);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const picture = page.locator(".share-media img");
+  await picture.waitFor();
+  const blue = await picture.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.naturalWidth, img.naturalHeight).getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, Math.round(img.naturalHeight * 0.41), img.naturalWidth, 1);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 20 && data[i + 2] > 240) count++;
+    return count;
+  });
+  // 240 px of blue beside the button, enlarged three times
+  assert.ok(Math.abs(blue - 720) < 12, `${blue} blue pixels`);
+  await page.getByRole("tab", { name: "Video" }).click();
+  await page.locator(".share-media video").waitFor({ timeout: 60_000 });
+  await page.frameLocator(".share-media iframe").locator('[aria-pressed="true"]').waitFor({ timeout: 1000 });
   await page.close();
 });

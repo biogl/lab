@@ -97,6 +97,13 @@ test("a demo step needs its own number of arguments", () => {
   assert.deepEqual(problems({ tail: `export const demo = [["move", 0.5, 0.5, 400], ["down"], ["wait", 200]]` }), []);
 });
 
+test("a scene: a width and a height, in px", () => {
+  only({ tail: `export const scene = { width: 458 }` }, "E_SCENE");
+  only({ tail: `export const scene = { width: 458, height: "300" }` }, "E_SCENE");
+  only({ tail: `export const scene = { width: 458, height: 20 }` }, "E_SCENE");
+  assert.deepEqual(problems({ tail: `export const scene = { width: 458, height: 300 }` }), []);
+});
+
 test("an import that cannot be read is refused", () => {
   only({ body: `const m = "react"; import(m)` }, "E_IMPORT ((computed) m)");
 });

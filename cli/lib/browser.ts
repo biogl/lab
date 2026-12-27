@@ -10,6 +10,7 @@ import { changedShare, inkShare, readPng } from "./png.ts";
 import { GROUNDS, type Ground } from "../../contract/index.ts";
 
 export type BrowserTarget = { name: string; rel: string; ground: Ground; gesture: string; keys: string[]; demo?: unknown[][] };
+
 /** What the browser checks need to know of a component that passed the static ones. */
 export function browserTarget(file: ComponentFile, read: ReadComponent): BrowserTarget {
   const meta = read.exports.meta as { ground?: string; gesture: string; keys?: Record<string, string> };
@@ -238,10 +239,12 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
   r.measures[`${label}.ink`] = round(ink);
   if (ink < MIN_INK) r.errors.push(problem("E_BROWSER_EMPTY", `${pct(ink)} of the frame is drawn`));
 
+  // Where the hand plays, the component has the size it is drawn for, as in the share popup.
+  const share = await open(`&bg=${t.ground}&share=1`);
   if (label === "desktop") {
     // Counted while the hand works on it: a component is slow when it is used, not when it waits.
     let counting = true;
-    const counted = own.page
+    const counted = share.page
       .evaluate(
         () =>
           new Promise<number>((done) => {
@@ -252,7 +255,7 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
           }),
       )
       .finally(() => (counting = false));
-    while (counting) await play(own.page, hand);
+    while (counting) await play(share.page, hand);
     const fps = await counted;
     r.measures.fps = Math.round(fps);
     if (fps < MIN_FPS) r.warnings.push(problem("W_BROWSER_FPS", `${Math.round(fps)} fps`));
@@ -264,7 +267,7 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
   // The keys: after a press on the component, and with no press at all, when the page passes the first one on.
   if (t.keys.length) {
     for (const way of ["after a press", "from the page"] as const) {
-      const p = await open(`&bg=${t.ground}`);
+      const p = await open(`&bg=${t.ground}&share=1`);
       if (way === "after a press") {
         await p.page.evaluate(() =>
           addEventListener(
@@ -283,7 +286,7 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
 
   // 2. The share card: the image everywhere, the video (the demo played) on the desktop.
   for (const kind of label === "desktop" ? ["image", "video"] : ["image"]) {
-    const made = await own.page.evaluate(
+    const made = await share.page.evaluate(
       ([kind, drawn]) =>
         new Promise<string>((done) => {
           const log = (window as any).__biogl as any[];
@@ -313,6 +316,9 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
     );
     if (!made.startsWith("ok")) r.errors.push(problem("E_BROWSER_CAPTURE", `${kind} ${made}`));
   }
+  own.logs.push(...share.logs);
+  own.outside.push(...share.outside);
+  await share.page.close();
 
   // 3. Resized live, it fits its new frame and still draws. The last size is put back by closing the page.
   if (label === "desktop") {
@@ -339,7 +345,7 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
   await other.page.close();
 
   // 5. Reduced motion: nothing moves on its own, and the gesture still answers.
-  const still = await open(`&bg=${t.ground}&rm=1`, true);
+  const still = await open(`&bg=${t.ground}&rm=1&share=1`, true);
   const a = await shot(still.page);
   await still.page.waitForTimeout(1000);
   const b = await shot(still.page);
@@ -363,14 +369,15 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
 
 /** Plays demo steps with the real mouse and keyboard. Long moves and waits are cut short. */
 async function play(page: Page, steps: unknown[][]) {
-  const { width, height } = page.viewportSize()!;
+  const box = (await page.locator(".scene").boundingBox())!;
   const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  const x = (v: unknown) => box.x + num(v) * box.width;
+  const y = (v: unknown) => box.y + num(v) * box.height;
   for (const [name, a, b, c] of steps) {
-    if (name === "move")
-      await page.mouse.move(num(a) * width, num(b) * height, { steps: Math.max(1, Math.min(30, Math.round(num(c) / 16))) });
+    if (name === "move") await page.mouse.move(x(a), y(b), { steps: Math.max(1, Math.min(30, Math.round(num(c) / 16))) });
     else if (name === "down") await page.mouse.down();
     else if (name === "up") await page.mouse.up();
-    else if (name === "click") await page.mouse.click(num(a) * width, num(b) * height);
+    else if (name === "click") await page.mouse.click(x(a), y(b));
     else if (name === "key") await page.keyboard.press(String(a));
     else if (name === "type") await page.keyboard.type(String(a));
     else if (name === "scroll") await page.mouse.wheel(0, num(a));

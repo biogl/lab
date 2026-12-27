@@ -67,7 +67,7 @@ export function validate(spec: ComponentFile, read: ReadComponent): ComponentRep
 
   if (errors.some((e) => e.code === "E_PARSE")) return report(spec, errors, warnings);
 
-  // Only meta and the component are required. facts, params and demo are optional.
+  // Only meta and the component are required. facts, params, scene and demo are optional.
   if (!Object.hasOwn(read.exports, "meta") && !errors.some((e) => e.detail === "(meta)")) at("E_EXPORT_MISSING", 0, "(meta)");
   if (!read.hasDefault) at("E_EXPORT_MISSING", 0, "(default)");
 
@@ -163,6 +163,12 @@ export function validate(spec: ComponentFile, read: ReadComponent): ComponentRep
             typeof p.color === "string"),
       );
     if (!ok) at("E_PARAMS", read.exportAt.params ?? 0);
+  }
+
+  const scene = read.exports.scene;
+  if (scene !== undefined) {
+    const size = (v: unknown) => typeof v === "number" && v >= LIMITS.sceneMin && v <= LIMITS.sceneMax;
+    if (!isObject(scene) || !size(scene.width) || !size(scene.height)) at("E_SCENE", read.exportAt.scene ?? 0);
   }
 
   const demo = read.exports.demo;

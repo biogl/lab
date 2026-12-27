@@ -11,6 +11,8 @@ export const LIMITS = {
   durationMin: 3000,
   durationMax: 15000,
   durationDefault: 6000,
+  sceneMin: 160,
+  sceneMax: 1472,
 } as const;
 
 // The words lab new writes for the contributor to replace. A component that still has them fails.

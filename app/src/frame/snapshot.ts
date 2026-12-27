@@ -107,6 +107,8 @@ async function styled(scene: HTMLElement): Promise<HTMLElement> {
     for (const [p, before] of start) {
       let value = s.getPropertyValue(p);
       if (!value || value === before) continue;
+      // the ring around what has the focus is for a hand, not for a picture
+      if (p.startsWith("outline") && of === document.activeElement) continue;
       if (upsideDown && /^(box|text)-shadow$/.test(p)) value = flipShadow(value);
       out += `${p}:${value.includes("url(") ? await embedded(value) : value};`;
     }
@@ -121,12 +123,15 @@ async function styled(scene: HTMLElement): Promise<HTMLElement> {
     let to: Element;
     if (from instanceof HTMLCanvasElement) {
       to = document.createElement("img");
+      // else WebKit reads a large one later, and the picture misses it
+      to.setAttribute("decoding", "sync");
       to.setAttribute("src", from.toDataURL());
     } else {
       to = from.cloneNode(false) as Element;
       if (from instanceof HTMLImageElement) {
         to.removeAttribute("srcset");
         to.removeAttribute("loading");
+        to.setAttribute("decoding", "sync");
         to.setAttribute("src", await embed(from.currentSrc || from.src));
       } else if (from instanceof SVGImageElement) {
         to.removeAttribute("xlink:href");

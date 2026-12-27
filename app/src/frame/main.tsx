@@ -35,10 +35,17 @@ if ((window.origin !== "null" && !dev) || (dev && query.get("alone") === "1")) {
 } else {
   if (query.get("rm") === "1") forceReducedMotion();
   if (dev) installSlowClock(Number(query.get("slow")));
+  if (query.get("share") === "1") sharpen();
   installSteppableClock();
   keepWebglPicture();
   // What the frame knows of the component comes from its own file, never from the list: every card of the
   // gallery loads its own copy of this script, so it must not grow with the collection.
   const { default: View, ...exports } = await loaders[name]();
   root.render(<Stage spec={{ name, ...exports } as Spec} View={View} query={query} />);
+}
+
+/** The share picture is enlarged: a canvas draws three times as fine as its size on the page. */
+function sharpen() {
+  const value = Math.max(3, devicePixelRatio);
+  Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => value });
 }

@@ -123,7 +123,7 @@ export function ShareDialog({
       <div className="share-media" style={{ background: GROUNDS[ground].bg }}>
         <iframe
           ref={frame}
-          src={src}
+          src={`${src}&share=1`}
           title={title}
           sandbox={frameSandbox}
           tabIndex={-1}

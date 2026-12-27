@@ -28,6 +28,8 @@ export type Component = {
   };
   facts?: Record<string, number | string>;
   params?: Record<string, Param>;
+  /** The size it is drawn for, in px: its demo and its share image use it. */
+  scene?: { width: number; height: number };
   demo?: unknown[][];
 };
 

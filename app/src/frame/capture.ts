@@ -13,16 +13,22 @@ import { mp4, type Sample } from "./mp4.ts";
 import { snapshot } from "./snapshot.ts";
 
 export const CARD = { width: 1600, height: 900, pad: 64, foot: 96 } as const;
-/** The size the frame must have so the scene fills the card's stage at 1:1. */
+/** The size the frame must have to hold the largest scene at 1:1; a smaller one is enlarged. */
 export const STAGE = { width: CARD.width - 2 * CARD.pad, height: CARD.height - 2 * CARD.pad - CARD.foot } as const;
 
 export type CaptureKind = "image" | "video";
 export type { Ground };
 export { GROUNDS };
-export type CaptureOptions = { title: string; ground: Ground; demo?: unknown[][]; ms: number };
+export type CaptureOptions = { title: string; ground: Ground; demo?: unknown[][]; ms: number; restart: () => void };
+/** A part of the scene, in px. */
+type Box = { x: number; y: number; width: number; height: number };
 
 const ACCENT = "#10ba82";
 const FPS = 30;
+/** How much the card enlarges a component, at most. */
+const MAX_SCALE = 3;
+/** The pictures per second of the first look at a demo, the one that measures it. */
+const LOOKS = 10;
 const CODECS = ["avc1.42E028", "avc1.42002A", "avc1.4D0028", "avc1.640028"];
 const MOTION = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 
@@ -33,18 +39,24 @@ export async function capture(kind: CaptureKind, o: CaptureOptions): Promise<Blo
   out.width = CARD.width;
   out.height = CARD.height;
   const ctx = out.getContext("2d")!;
+  let box: Box | null = null;
   const draw = async () => {
     ctx.fillStyle = GROUNDS[o.ground].bg;
     ctx.fillRect(0, 0, CARD.width, CARD.height);
-    await drawScene(ctx, scene);
+    await drawScene(ctx, scene, box);
     drawFoot(ctx, o);
   };
 
   if (kind === "image") {
+    box = await drawn(scene);
     await draw();
     return new Promise((done, fail) => out.toBlob((b) => (b ? done(b) : fail(new Error("No image."))), "image/png"));
   }
 
+  // The demo is played once to know all the room it takes, then again from the start.
+  box = await room(scene, demoPlayer(o.demo), o.ms);
+  o.restart();
+  await new Promise((done) => setTimeout(done, 400));
   const demo = demoPlayer(o.demo);
   if ("VideoEncoder" in window) {
     const codec = await firstCodec();
@@ -93,6 +105,7 @@ async function fastVideo(
       undo.step(t);
       demo?.advance(t);
       await settle();
+      undo.join();
       await draw();
       const frame = new VideoFrame(out, { timestamp: Math.round((k * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       encoder.encode(frame, { keyFrame: k % (FPS * 2) === 0 });
@@ -133,8 +146,19 @@ async function realTimeVideo(out: HTMLCanvasElement, draw: () => Promise<void>, 
 /** Holds JS time, CSS animations and SVG animations together, and moves them as one. */
 function holdTime() {
   const t0 = holdClock();
-  const css = document.getAnimations().map((a) => ({ a, at: Number(a.currentTime ?? 0), playing: a.playState === "running" }));
-  css.forEach(({ a }) => a.pause());
+  let now = 0;
+  const css = new Map<Animation, { from: number; playing: boolean }>();
+  // What starts on the way (a transition, after a click) is held too, from its own start.
+  const join = () => {
+    for (const a of document.getAnimations()) {
+      if (css.has(a) || a.playState === "finished") continue;
+      const fresh = now > 0;
+      css.set(a, { from: now - (fresh ? 0 : Number(a.currentTime ?? 0)), playing: a.playState === "running" });
+      a.pause();
+      if (fresh) a.currentTime = 0;
+    }
+  };
+  join();
   const svgs = [...document.querySelectorAll("svg")].map((s) => ({ s, at: s.getCurrentTime(), paused: s.animationsPaused() }));
   svgs.forEach(({ s }) => s.pauseAnimations());
   const capture = Element.prototype.setPointerCapture;
@@ -144,13 +168,22 @@ function holdTime() {
   Element.prototype.releasePointerCapture = function () {};
   return {
     step(t: number) {
+      now = t;
       stepClock(t0 + t);
-      for (const { a, at } of css) a.currentTime = at + t;
+      for (const [a, { from }] of css) {
+        if (a.playState === "idle") css.delete(a);
+        else if (t - from < Number(a.effect?.getComputedTiming().endTime ?? 0)) a.currentTime = t - from;
+        else {
+          a.finish();
+          css.delete(a);
+        }
+      }
       for (const { s, at } of svgs) s.setCurrentTime(at + t / 1000);
     },
+    join,
     release() {
       releaseClock();
-      css.forEach(({ a, playing }) => playing && a.play());
+      css.forEach(({ playing }, a) => playing && a.play());
       svgs.forEach(({ s, paused }) => !paused && s.unpauseAnimations());
       Element.prototype.setPointerCapture = capture;
       Element.prototype.releasePointerCapture = release;
@@ -167,14 +200,67 @@ function settle(): Promise<void> {
   });
 }
 
-/** What the scene shows, fitted into the stage of the card. */
-async function drawScene(ctx: CanvasRenderingContext2D, scene: HTMLElement) {
+/** The part of the scene that shows something, or null when nothing does. */
+async function drawn(scene: HTMLElement): Promise<Box | null> {
+  const { image, width, height } = await snapshot(scene);
+  if (!width || !height) return null;
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(width);
+  c.height = Math.ceil(height);
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0, width, height);
+  const { data } = g.getImageData(0, 0, c.width, c.height);
+  let [left, top, right, bottom] = [c.width, c.height, 0, 0];
+  for (let i = 3, n = 0; i < data.length; i += 4, n++) {
+    if (data[i] < 16) continue;
+    const x = n % c.width;
+    const y = Math.floor(n / c.width);
+    if (x < left) left = x;
+    if (x >= right) right = x + 1;
+    if (y < top) top = y;
+    if (y >= bottom) bottom = y + 1;
+  }
+  return right ? { x: left, y: top, width: right - left, height: bottom - top } : null;
+}
+
+/** The part of the scene the component takes over its whole demo. */
+async function room(scene: HTMLElement, demo: DemoPlayer | null, ms: number): Promise<Box | null> {
+  const time = holdTime();
+  let all: Box | null = null;
+  try {
+    for (let k = 0; k < (ms * FPS) / 1000; k++) {
+      const t = (k * 1000) / FPS;
+      time.step(t);
+      demo?.advance(t);
+      await settle();
+      time.join();
+      if (k % (FPS / LOOKS)) continue;
+      const box = await drawn(scene);
+      if (!box || !all) {
+        all ??= box;
+        continue;
+      }
+      const x = Math.min(all.x, box.x);
+      const y = Math.min(all.y, box.y);
+      const right = Math.max(all.x + all.width, box.x + box.width);
+      const bottom = Math.max(all.y + all.height, box.y + box.height);
+      all = { x, y, width: right - x, height: bottom - y };
+    }
+  } finally {
+    time.release();
+  }
+  return all;
+}
+
+/** What the scene shows, in the middle of the stage of the card and as large as it can be. */
+async function drawScene(ctx: CanvasRenderingContext2D, scene: HTMLElement, part: Box | null) {
   const { image, width, height } = await snapshot(scene);
   if (!width || !height) throw new Error("The component has no size.");
-  const scale = Math.min(STAGE.width / width, STAGE.height / height);
-  const w = width * scale;
-  const h = height * scale;
-  ctx.drawImage(image, CARD.pad + (STAGE.width - w) / 2, CARD.pad + (STAGE.height - h) / 2, w, h);
+  const box = part ?? { x: 0, y: 0, width, height };
+  const scale = Math.min(MAX_SCALE, STAGE.width / box.width, STAGE.height / box.height);
+  const x = CARD.pad + (STAGE.width - box.width * scale) / 2 - box.x * scale;
+  const y = CARD.pad + (STAGE.height - box.height * scale) / 2 - box.y * scale;
+  ctx.drawImage(image, x, y, width * scale, height * scale);
 }
 
 /** The symbol and "biogl" on the left, the title on the right, on one line. */

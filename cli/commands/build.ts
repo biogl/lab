@@ -212,7 +212,7 @@ export function llms(components: Built[], base: string): string {
     "",
     `> ${TAGLINE}`,
     "",
-    `Contract version ${CONTRACT_VERSION}. One component is one React file: a meta export and a default component, plus optional facts, params and demo.`,
+    `Contract version ${CONTRACT_VERSION}. One component is one React file: a meta export and a default component, plus optional facts, params, scene and demo.`,
     `Gestures: ${GESTURES.join(", ")}. Types: ${Object.keys(TYPES).join(", ")}.`,
     "",
     "## Components",
