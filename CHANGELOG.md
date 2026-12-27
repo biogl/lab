@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-27
+
 ### Fixed
 
 - In the share image and video, a turned or scaled part of an svg stays in its place.
@@ -92,7 +94,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/biogl/lab/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/biogl/lab/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/biogl/lab/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/biogl/lab/compare/v0.2.4...v0.3.0
