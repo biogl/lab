@@ -310,7 +310,8 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
               });
             }
           }, 50);
-          setTimeout(() => (clearInterval(wait), done("timed out")), 20000);
+          // a video takes ten seconds on a laptop, and several times that on a small machine in CI
+          setTimeout(() => (clearInterval(wait), done("timed out")), 90000);
         }),
       [kind, ink >= MIN_INK] as const,
     );

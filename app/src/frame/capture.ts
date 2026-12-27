@@ -28,7 +28,7 @@ const FPS = 30;
 /** How much the card enlarges a component, at most. */
 const MAX_SCALE = 3;
 /** The pictures per second of the first look at a demo, the one that measures it. */
-const LOOKS = 10;
+const LOOKS = 5;
 const CODECS = ["avc1.42E028", "avc1.42002A", "avc1.4D0028", "avc1.640028"];
 const MOTION = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 
@@ -206,7 +206,7 @@ function settle(): Promise<void> {
 
 /** The part of the scene that shows something, or null when nothing does. */
 async function drawn(scene: HTMLElement): Promise<Box | null> {
-  const { image, width, height } = await snapshot(scene);
+  const { image, width, height } = await snapshot(scene, 1);
   if (!width || !height) return null;
   const c = document.createElement("canvas");
   c.width = Math.ceil(width);
@@ -258,13 +258,14 @@ async function room(scene: HTMLElement, demo: DemoPlayer | null, ms: number): Pr
 
 /** What the scene shows, in the middle of the stage of the card and as large as it can be. */
 async function drawScene(ctx: CanvasRenderingContext2D, scene: HTMLElement, part: Box | null) {
-  const { image, width, height } = await snapshot(scene);
+  const { width, height } = scene.getBoundingClientRect();
   if (!width || !height) throw new Error("The component has no size.");
   const box = part ?? { x: 0, y: 0, width, height };
   const scale = Math.min(MAX_SCALE, STAGE.width / box.width, STAGE.height / box.height);
+  const picture = await snapshot(scene, scale);
   const x = CARD.pad + (STAGE.width - box.width * scale) / 2 - box.x * scale;
   const y = CARD.pad + (STAGE.height - box.height * scale) / 2 - box.y * scale;
-  ctx.drawImage(image, x, y, width * scale, height * scale);
+  ctx.drawImage(picture.image, x, y, picture.width * scale, picture.height * scale);
 }
 
 /** The symbol and "biogl" on the left, the title on the right, on one line. */
