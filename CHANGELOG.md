@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The script of a frame no longer carries the whole collection, and a page of cards starts only the frames within a screen of the window: a large collection loads almost as fast as a small one.
+- `lab build` takes four posters at a time.
+
+### Fixed
+
+- The settings of a component survive a look at its code.
+- The search keeps the chosen line in view as the arrows move it.
+- On a phone, the share popup holds its buttons, and a long list of pages no longer widens the site.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

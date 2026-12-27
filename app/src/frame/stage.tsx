@@ -2,10 +2,12 @@
 // from the parent only, so the iframe never reloads on each step.
 import { Component as ReactComponent, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { caption, cleanParam, paramValue, type Component } from "../shared/types.ts";
-import { capture, GROUNDS, type Ground } from "./capture.ts";
-import { LIMITS } from "../../../contract/meta.ts";
+import { GROUNDS, LIMITS, type Ground } from "../../../contract/meta.ts";
 
-type Props = { spec: Component; View: ComponentType<any>; query: URLSearchParams };
+/** What the frame reads of a component: the exports of its file. */
+export type Spec = Pick<Component, "name" | "meta" | "facts" | "params" | "demo">;
+
+type Props = { spec: Spec; View: ComponentType<any>; query: URLSearchParams };
 
 export function Stage({ spec, View, query }: Props) {
   const [params, setParams] = useState(() => initialParams(spec, query));
@@ -33,7 +35,9 @@ export function Stage({ spec, View, query }: Props) {
           demo: spec.demo,
           ms: spec.meta?.duration ?? LIMITS.durationDefault,
         };
-        capture(data.kind, options).then(
+        // Only the share popup needs it: the cards do not load it.
+        const picture = import("./capture.ts").then(({ capture }) => capture(data.kind, options));
+        picture.then(
           (blob) => reply({ type: "biogl:captured", blob }),
           (error: Error) => reply({ type: "biogl:capture-failed", message: error.message }),
         );
@@ -114,11 +118,11 @@ function moveRange(input: HTMLInputElement, key: string) {
 }
 
 /** The ground asked for, else the one the component declares, else light. */
-function groundOf(raw: unknown, spec: Component): Ground {
+function groundOf(raw: unknown, spec: Spec): Ground {
   return raw === "light" || raw === "dark" ? raw : (spec.meta?.ground ?? "light");
 }
 
-function initialParams(spec: Component, query: URLSearchParams) {
+function initialParams(spec: Spec, query: URLSearchParams) {
   const out: Record<string, number | string> = {};
   for (const [key, p] of Object.entries(spec.params ?? {})) {
     out[key] = cleanParam(p, query.get(`p.${key}`)) ?? paramValue(p);

@@ -14,6 +14,14 @@ const SORTS = [
   { id: "az", label: "A to Z" },
 ] as const;
 
+/** The page numbers to show: the first, the last, and the current one with its neighbours; 0 is a gap. */
+function pageNumbers(page: number, pages: number): number[] {
+  if (pages <= 5) return Array.from({ length: pages }, (_, i) => i + 1);
+  const from = Math.min(Math.max(page - 1, 1), pages - 2);
+  const middle = [from, from + 1, from + 2].filter((n) => n > 1 && n < pages);
+  return [1, ...(middle[0] > 2 ? [0] : []), ...middle, ...(middle.at(-1)! < pages - 1 ? [0] : []), pages];
+}
+
 type FilterProps = { label: string; value: string; options: { id: string; label: string }[]; onChange: (v: string) => void };
 
 // A pill that is a native select underneath: keyboard, screen readers and phones get the real thing.
@@ -99,15 +107,21 @@ export function List() {
         <nav className="pager" aria-label="Pages">
           <button type="button" className="pager-step" disabled={page === 1} onClick={() => turn(page - 1)}>
             <ArrowRight className="pager-back" />
-            Previous
+            <span className="pager-word">Previous</span>
           </button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" className="pager-num" aria-current={n === page ? "page" : undefined} onClick={() => turn(n)}>
-              {n}
-            </button>
-          ))}
+          {pageNumbers(page, pages).map((n, i) =>
+            n === 0 ? (
+              <span key={`gap-${i}`} className="pager-gap" aria-hidden="true">
+                …
+              </span>
+            ) : (
+              <button key={n} type="button" className="pager-num" aria-current={n === page ? "page" : undefined} onClick={() => turn(n)}>
+                {n}
+              </button>
+            ),
+          )}
           <button type="button" className="pager-step" disabled={page === pages} onClick={() => turn(page + 1)}>
-            Next
+            <span className="pager-word">Next</span>
             <ArrowRight />
           </button>
         </nav>

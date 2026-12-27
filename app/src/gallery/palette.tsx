@@ -45,6 +45,12 @@ export function Palette() {
     else if (back.current instanceof HTMLElement) back.current.focus();
   }, [open]);
 
+  // The chosen line stays in view as the arrows move it.
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (open) list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [open, at, q]);
+
   const shown = useMemo(() => {
     return items.filter((i) => matches(i, q));
   }, [q]);
@@ -93,14 +99,15 @@ export function Palette() {
           />
           <kbd>esc</kbd>
         </label>
-        <ul className="palette-list" id="palette-list" role="listbox">
+        <ul ref={list} className="palette-list" id="palette-list" role="listbox">
           {shown.map((item, i) => (
             <li
               key={item.name}
               id={`palette-${item.name}`}
               role="option"
               aria-selected={i === at}
-              onMouseMove={() => setAt(i)}
+              // A list that scrolls under a still mouse also sends a move: only a real one chooses.
+              onMouseMove={(e) => (e.movementX || e.movementY) && setAt(i)}
               onClick={() => pick(i)}
             >
               <span>{item.title}</span>

@@ -31,7 +31,7 @@ export type Component = {
   demo?: unknown[][];
 };
 
-export function caption(s: Component): string {
+export function caption(s: Pick<Component, "meta" | "facts">): string {
   return fillCaption(s.meta?.caption, s.facts);
 }
 

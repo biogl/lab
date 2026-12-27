@@ -1145,6 +1145,22 @@ html {
   color: var(--bg);
 }
 
+.pager-gap {
+  color: var(--ink-40);
+}
+
+/* on a phone the two arrows say it all: their words leave the room to the numbers */
+@media (max-width: 480px) {
+  .pager {
+    gap: var(--s-1);
+  }
+
+  .pager-word {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 .pager-step {
   padding: 0 var(--s-3);
 }
@@ -2513,6 +2529,21 @@ html {
   align-items: center;
   gap: var(--s-2);
   margin-top: var(--s-4);
+}
+
+/* on a phone the two buttons take their own line, half each */
+@media (max-width: 480px) {
+  .share-foot {
+    flex-wrap: wrap;
+  }
+
+  .share-foot .share-saved {
+    flex-basis: 40%;
+  }
+
+  .share-foot .sheet-copy {
+    flex: 1;
+  }
 }
 
 .sheet-copy.share-post svg {

@@ -32,6 +32,15 @@ export function viteConfig(target: Target, collection: string, opts: ConfigOptio
     logLevel: target === "dev" ? "info" : "warn",
     plugins: [react(), biogl({ collection, embedUrl: opts.embedUrl ?? "", embedVersion: opts.embedVersion })],
     server: { port: opts.port ?? 5210, fs: { allow: [LAB_ROOT, collection] } },
-    build: input ? { outDir: opts.outDir, emptyOutDir: true, rollupOptions: { input }, assetsInlineLimit } : undefined,
+    build: input
+      ? {
+          outDir: opts.outDir,
+          emptyOutDir: true,
+          rollupOptions: { input },
+          assetsInlineLimit,
+          // The frame's script would list what to preload for every component. Its page does it, for its own one (lab build).
+          modulePreload: target === "embed" ? false : undefined,
+        }
+      : undefined,
   };
 }
