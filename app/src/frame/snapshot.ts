@@ -4,7 +4,8 @@
 
 export type Picture = { image: CanvasImageSource; width: number; height: number };
 
-export async function snapshot(scene: HTMLElement): Promise<Picture> {
+/** `scale` is how large the picture will be drawn: writing a canvas down finer than that only takes time. */
+export async function snapshot(scene: HTMLElement, scale: number): Promise<Picture> {
   if (scene.querySelector(".crashed")) throw new Error("The component stopped working.");
   const canvas = onlyCanvas(scene);
   if (canvas) return { image: canvas, ...size(canvas) };
@@ -19,7 +20,7 @@ export async function snapshot(scene: HTMLElement): Promise<Picture> {
     return { image: await load(new XMLSerializer().serializeToString(clone)), width, height };
   }
   const { width, height } = size(scene);
-  const copy = new XMLSerializer().serializeToString(await styled(scene));
+  const copy = new XMLSerializer().serializeToString(await styled(scene, scale));
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${copy}</foreignObject></svg>`;
   return { image: await load(markup), width, height };
 }
@@ -35,6 +36,20 @@ async function load(markup: string): Promise<HTMLImageElement> {
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   await img.decode();
   return img;
+}
+
+/** A canvas as a data: address, no finer than the scale it will be drawn at. */
+function written(canvas: HTMLCanvasElement, scale: number): string {
+  const width = Math.ceil(canvas.clientWidth * scale);
+  const height = Math.ceil(canvas.clientHeight * scale);
+  if (!width || !height || width * height >= canvas.width * canvas.height) return canvas.toDataURL();
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const g = c.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(canvas, 0, 0, width, height);
+  return c.toDataURL();
 }
 
 const CLEAR = /^(rgba\(0, 0, 0, 0\)|transparent)$/;
@@ -77,7 +92,7 @@ function onlySvg(scene: Element): SVGSVGElement | null {
 // Logical sizes repeat the physical ones; animations are already in the computed values.
 const SKIP = /(^|-)(block|inline)(-|$)|^(animation|transition|-webkit-locale|cursor|pointer-events|will-change)/;
 
-async function styled(scene: HTMLElement): Promise<HTMLElement> {
+async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
   const upsideDown = await (flipsShadows ??= shadowsFlip());
 
   // A native control (input, select...) starts from its own plain self: naming its border or its
@@ -125,7 +140,7 @@ async function styled(scene: HTMLElement): Promise<HTMLElement> {
       to = document.createElement("img");
       // else WebKit reads a large one later, and the picture misses it
       to.setAttribute("decoding", "sync");
-      to.setAttribute("src", from.toDataURL());
+      to.setAttribute("src", written(from, scale));
     } else {
       to = from.cloneNode(false) as Element;
       if (from instanceof HTMLImageElement) {

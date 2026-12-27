@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The share video of a component with a fine canvas takes less time to make.
+- `lab check` waits longer for the share video, which a slow machine did not finish in time.
+
 ## [0.4.4] - 2026-12-27
 
 ### Fixed
