@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-27
+
 ### Added
 
 - `scene`, an optional export: the size a component is drawn for, `{ width, height }` in px. Its demo plays in it.
@@ -104,7 +106,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/biogl/lab/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/biogl/lab/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/biogl/lab/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/biogl/lab/compare/v0.3.0...v0.4.0
