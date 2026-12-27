@@ -1,4 +1,4 @@
-// Reads a component without running it. The exports meta, facts, params and demo
+// Reads a component without running it. The exports meta, facts, params, scene and demo
 // must be plain literals, so they can be read straight from the syntax tree.
 import { readFileSync } from "node:fs";
 import { parseSync } from "oxc-parser";
@@ -10,7 +10,7 @@ type Node = { type: string; start: number; end: number; [key: string]: any };
 export type ReadComponent = {
   source: string;
   exports: Record<string, unknown>;
-  /** Where each literal export (meta, facts, params, demo) is declared, as an offset in source. */
+  /** Where each literal export (meta, facts, params, scene, demo) is declared, as an offset in source. */
   exportAt: Record<string, number>;
   hasDefault: boolean;
   imports: { source: string; at: number }[];
@@ -19,7 +19,7 @@ export type ReadComponent = {
   lineCol: (offset: number) => { line: number; col: number };
 };
 
-const LITERAL_EXPORTS = ["meta", "facts", "params", "demo"];
+const LITERAL_EXPORTS = ["meta", "facts", "params", "scene", "demo"];
 
 export function readComponent(file: string, rel: string): ReadComponent {
   const source = readFileSync(file, "utf8");

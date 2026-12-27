@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `scene`, an optional export: the size a component is drawn for, `{ width, height }` in px. Its demo plays in it.
+
+### Fixed
+
+- The share image and video frame the component itself, up to three times its size. It was often lost in the middle of the card.
+- In the share video, the hand of the demo lands where it should: it clicks buttons, moves a native slider, and its keys reach the component. Transitions keep the pace of the rest.
+- In Safari, a component drawn on a large canvas no longer goes missing from the share image and video.
+
 ## [0.4.2] - 2026-12-27
 
 ### Fixed

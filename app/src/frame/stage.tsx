@@ -1,17 +1,22 @@
 // The stage holds the component. Params start from the URL, then change live by postMessage
 // from the parent only, so the iframe never reloads on each step.
 import { Component as ReactComponent, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { caption, cleanParam, paramValue, type Component } from "../shared/types.ts";
+import { pressKey } from "./keys.ts";
 import { GROUNDS, LIMITS, type Ground } from "../../../contract/meta.ts";
 
 /** What the frame reads of a component: the exports of its file. */
-export type Spec = Pick<Component, "name" | "meta" | "facts" | "params" | "demo">;
+export type Spec = Pick<Component, "name" | "meta" | "facts" | "params" | "scene" | "demo">;
 
 type Props = { spec: Spec; View: ComponentType<any>; query: URLSearchParams };
 
 export function Stage({ spec, View, query }: Props) {
   const [params, setParams] = useState(() => initialParams(spec, query));
   const still = query.get("still") === "1";
+  // In the share popup the component takes the size it is drawn for, and the card enlarges the picture.
+  const size = query.get("share") === "1" ? spec.scene : undefined;
+  const [run, setRun] = useState(0);
   const [ground, setGround] = useState<Ground>(() => groundOf(query.get("bg"), spec));
 
   useEffect(() => {
@@ -34,6 +39,8 @@ export function Stage({ spec, View, query }: Props) {
           ground: groundOf(data.ground, spec),
           demo: spec.demo,
           ms: spec.meta?.duration ?? LIMITS.durationDefault,
+          // at once, so that nothing of the first run (an observer, a loop) wakes up without its elements
+          restart: () => flushSync(() => setRun((n) => n + 1)),
         };
         // Only the share popup needs it: the cards do not load it.
         const picture = import("./capture.ts").then(({ capture }) => capture(data.kind, options));
@@ -82,39 +89,10 @@ export function Stage({ spec, View, query }: Props) {
   }, [spec]);
 
   return (
-    <div className="scene" role="img" aria-label={caption(spec)} data-still={still || undefined}>
-      <Crash>{import.meta.env.DEV && query.get("crash") === "1" ? <Throw /> : <View {...params} />}</Crash>
+    <div className="scene" role="img" aria-label={caption(spec)} data-still={still || undefined} style={size}>
+      <Crash>{import.meta.env.DEV && query.get("crash") === "1" ? <Throw /> : <View key={run} {...params} />}</Crash>
     </div>
   );
-}
-
-// Where the keys go, the main control first: a slider, then what the component made focusable, then any control.
-const KEY_TARGETS = ["[role='slider'][tabindex='0'], input[type='range']", "[tabindex='0']", "input, select, textarea, button, a[href]"];
-
-/** A key the page passes on: the component takes the focus, so the next keys reach it by themselves. */
-function pressKey(key: string, shiftKey: boolean) {
-  const target = KEY_TARGETS.map((s) => document.querySelector<HTMLElement | SVGElement>(`.scene :is(${s}):not(:disabled)`)).find(Boolean);
-  if (!target) return;
-  target.focus({ preventScroll: true });
-  const taken = !target.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
-  target.dispatchEvent(new KeyboardEvent("keyup", { key, shiftKey, bubbles: true }));
-  if (taken) return;
-  // The browser gives its own answer to real keys only: do the same for the two native controls that have one.
-  if (target instanceof HTMLInputElement && target.type === "range") moveRange(target, key);
-  else if (target instanceof HTMLButtonElement && (key === "Enter" || key === " ")) target.click();
-}
-
-function moveRange(input: HTMLInputElement, key: string) {
-  const min = Number(input.min || 0);
-  const max = Number(input.max || 100);
-  const step = Number(input.step) || (max - min) / 100;
-  const now = Number(input.value);
-  const next = { ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step, Home: min, End: max }[key];
-  if (next === undefined) return;
-  // React follows an input by its value setter: go through the native one, so it sees the change.
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(next));
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 /** The ground asked for, else the one the component declares, else light. */

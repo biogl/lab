@@ -1,8 +1,10 @@
 // Plays a component's demo (see contract/demo.ts) as pointer, key and wheel events, on a clock the
-// caller moves forward. Coordinates go from 0 to 1 inside the frame. The demo loops.
+// caller moves forward. Coordinates go from 0 to 1 inside the scene. The demo loops.
+
+import { pressKey, setRange } from "./keys.ts";
 
 type Event =
-  | { at: number; kind: "pointer"; type: "pointerdown" | "pointerup" }
+  | { at: number; kind: "pointer"; type: "pointerdown" | "pointerup"; x: number; y: number }
   | { at: number; kind: "key"; key: string }
   | { at: number; kind: "wheel"; dy: number };
 type Move = { from: number; to: number; x0: number; y0: number; x1: number; y1: number };
@@ -25,11 +27,11 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
   for (const [name, a, b, c] of steps) {
     const num = (v: unknown, d = 0) => (typeof v === "number" ? v : d);
     if (name === "move") moveTo(num(a), num(b), num(c));
-    else if (name === "down") events.push({ at: t, kind: "pointer", type: "pointerdown" });
-    else if (name === "up") events.push({ at: t, kind: "pointer", type: "pointerup" });
+    else if (name === "down") events.push({ at: t, kind: "pointer", type: "pointerdown", x, y });
+    else if (name === "up") events.push({ at: t, kind: "pointer", type: "pointerup", x, y });
     else if (name === "click") {
       moveTo(num(a), num(b), 0);
-      events.push({ at: t, kind: "pointer", type: "pointerdown" }, { at: t + 1, kind: "pointer", type: "pointerup" });
+      events.push({ at: t, kind: "pointer", type: "pointerdown", x, y }, { at: t + 1, kind: "pointer", type: "pointerup", x, y });
       t += 1;
     } else if (name === "key") events.push({ at: t, kind: "key", key: String(a) });
     else if (name === "type") {
@@ -48,10 +50,12 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
   let done = 0;
   let pos = { x: 0.5, y: 0.5 };
   let down = false;
+  let pressed: Element | null = null;
 
   const point = () => {
-    const cx = pos.x * innerWidth;
-    const cy = pos.y * innerHeight;
+    const box = document.querySelector(".scene")!.getBoundingClientRect();
+    const cx = box.left + pos.x * box.width;
+    const cy = box.top + pos.y * box.height;
     return { cx, cy, target: document.elementFromPoint(cx, cy) ?? document.body };
   };
   const pointer = (type: string) => {
@@ -68,6 +72,13 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
     };
     const buttons = down ? 1 : 0;
     target.dispatchEvent(new PointerEvent(type, { ...init, buttons, button: type === "pointermove" ? -1 : 0 }));
+    // The browser gives its own answer to a real hand only: do the same for a click, and for its own slider.
+    if (type === "pointerdown") pressed = target;
+    if (type !== "pointerup" && pressed instanceof HTMLInputElement && pressed.type === "range") slide(pressed, cx);
+    if (type === "pointerup") {
+      if (pressed === target) target.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));
+      pressed = null;
+    }
   };
 
   return {
@@ -81,10 +92,15 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
           const at = e.at;
           if (at < from || at > to) continue;
           if (e.kind === "pointer") {
+            // the hand is where the step says, even when no picture was made of its way there
+            if (pos.x !== e.x || pos.y !== e.y) {
+              pos = { x: e.x, y: e.y };
+              pointer("pointermove");
+            }
             down = e.type === "pointerdown";
             pointer(e.type);
           } else if (e.kind === "key") {
-            for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: e.key, bubbles: true }));
+            pressKey(e.key, false);
           } else {
             const { cx, cy, target } = point();
             target.dispatchEvent(new WheelEvent("wheel", { deltaY: e.dy, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
@@ -110,4 +126,12 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
       }
     },
   };
+}
+
+/** Moves a slider of the browser to where the hand is. */
+function slide(input: HTMLInputElement, x: number) {
+  const { left, width } = input.getBoundingClientRect();
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 100);
+  setRange(input, min + Math.min(1, Math.max(0, (x - left) / width)) * (max - min));
 }

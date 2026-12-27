@@ -1,4 +1,6 @@
-// The steps a demo can play. Coordinates go from 0 to 1 inside the frame.
+// The steps a demo can play. Coordinates go from 0 to 1 inside the scene: the size the component is drawn
+// for, set by its scene export ({ width, height }, in px), or the whole frame without one. The share image
+// and video show the component at that size, enlarged.
 export const DEMO_STEPS = {
   move: { args: ["x", "y"], optional: ["ms"] },
   down: { args: [], optional: [] },

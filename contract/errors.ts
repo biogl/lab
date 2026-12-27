@@ -21,6 +21,7 @@ export const ERRORS = {
   E_DURATION: "meta.duration must be between 3000 and 15000 ms.",
   E_GROUND: 'meta.ground must be "light" or "dark".',
   E_PARAMS: "params has at most 8 entries: a number, a choice or a color.",
+  E_SCENE: "scene must be { width, height }, in px, each between 160 and 1472.",
   E_DEMO: "demo has an unknown step or wrong arguments.",
   E_IMPORT: "This import is not on the allow list.",
   E_FORBIDDEN: "This API is not allowed in a component.",
