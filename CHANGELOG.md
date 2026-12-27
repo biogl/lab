@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-27
+
 ### Fixed
 
 - The share video of a component with a fine canvas takes less time to make.
@@ -118,7 +120,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/biogl/lab/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/biogl/lab/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/biogl/lab/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/biogl/lab/compare/v0.4.1...v0.4.2
