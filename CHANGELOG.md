@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- In the share video, an animation that waited for a frame when the recording began no longer starts late.
+- Making the share video no longer writes to the clipboard, and a copy button shows that it worked, in Safari too.
+
 ## [0.4.3] - 2026-12-27
 
 ### Added

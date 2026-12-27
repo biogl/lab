@@ -166,6 +166,9 @@ function holdTime() {
   // the demo's pointer is not a real one, and capturing it would throw
   Element.prototype.setPointerCapture = function () {};
   Element.prototype.releasePointerCapture = function () {};
+  // a copy button answers as it does for a hand, and what the visitor has copied stays
+  const copied = async () => {};
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copied, write: copied } });
   return {
     step(t: number) {
       now = t;
@@ -187,6 +190,7 @@ function holdTime() {
       svgs.forEach(({ s, paused }) => !paused && s.unpauseAnimations());
       Element.prototype.setPointerCapture = capture;
       Element.prototype.releasePointerCapture = release;
+      delete (navigator as { clipboard?: Clipboard }).clipboard;
     },
   };
 }

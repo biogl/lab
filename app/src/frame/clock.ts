@@ -32,44 +32,56 @@ export function forceReducedMotion(): void {
 // Outside a capture it changes nothing. Installed before the component loads, like the slow clock.
 let held: number | null = null;
 let nextId = 1;
-const queued = new Map<number, FrameRequestCallback>();
+let realRaf: typeof requestAnimationFrame;
+let realCancel: typeof cancelAnimationFrame;
+/** The callbacks waiting for a frame: a real one, or the next step while the clock is held. */
+const waiting = new Map<number, { cb: FrameRequestCallback; real?: number }>();
 
 export function installSteppableClock(): void {
   const realNow = performance.now.bind(performance);
-  const realRaf = window.requestAnimationFrame.bind(window);
-  const realCancel = window.cancelAnimationFrame.bind(window);
+  realRaf = window.requestAnimationFrame.bind(window);
+  realCancel = window.cancelAnimationFrame.bind(window);
   performance.now = () => held ?? realNow();
   window.requestAnimationFrame = (cb) => {
-    if (held === null) return realRaf((t) => (held === null ? cb(t) : queue(cb)));
-    return -queue(cb);
+    const id = nextId++;
+    waiting.set(id, { cb, real: held === null ? onRealFrame(id) : undefined });
+    return id;
   };
-  window.cancelAnimationFrame = (id) => (id < 0 ? queued.delete(-id) : realCancel(id));
+  window.cancelAnimationFrame = (id) => {
+    const real = waiting.get(id)?.real;
+    if (real !== undefined) realCancel(real);
+    waiting.delete(id);
+  };
 }
 
-function queue(cb: FrameRequestCallback): number {
-  const id = nextId++;
-  queued.set(id, cb);
-  return id;
+function onRealFrame(id: number): number {
+  return realRaf((t) => run(id, t));
 }
 
-/** Holds the clock at the current time. */
+function run(id: number, t: number): void {
+  const call = waiting.get(id);
+  waiting.delete(id);
+  call?.cb(t);
+}
+
+/** Holds the clock at the current time. What waits for a real frame, which may come late, takes the first step instead. */
 export function holdClock(): number {
   held = performance.now();
+  for (const call of waiting.values()) {
+    if (call.real !== undefined) realCancel(call.real);
+    call.real = undefined;
+  }
   return held;
 }
 
 /** Moves the held clock to `t` and runs the frame callbacks that were waiting. */
 export function stepClock(t: number): void {
   held = t;
-  const due = [...queued.values()];
-  queued.clear();
-  for (const cb of due) cb(t);
+  for (const id of [...waiting.keys()]) run(id, t);
 }
 
 /** Lets the clock run again; callbacks still waiting go back to the real frames. */
 export function releaseClock(): void {
   held = null;
-  const due = [...queued.values()];
-  queued.clear();
-  for (const cb of due) window.requestAnimationFrame(cb);
+  for (const [id, call] of waiting) call.real = onRealFrame(id);
 }
