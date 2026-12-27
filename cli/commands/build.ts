@@ -45,12 +45,11 @@ export async function build(args: Args): Promise<void> {
     fail(args, { code: failed[0].code, file: failed[0].file, detail: "(run lab check --all)" }, 1);
   }
 
-  await viteBuild(viteConfig("embed", root, { base: embedBase, embedUrl, outDir: embed }));
+  const frames = await viteBuild(viteConfig("embed", root, { base: embedBase, embedUrl, outDir: embed }));
+  const scripts = scriptsOf(frames);
   // The frame page names its hashed files, so its own hash changes with any of them.
-  const embedVersion = createHash("sha256")
-    .update(readFileSync(join(embed, "frame.html")))
-    .digest("hex")
-    .slice(0, 8);
+  const framePage = readFileSync(join(embed, "frame.html"), "utf8");
+  const embedVersion = createHash("sha256").update(framePage).digest("hex").slice(0, 8);
   await viteBuild(viteConfig("site", root, { base: siteBase, embedUrl, embedVersion, outDir: site }));
 
   const components: (Built & { file: string; imports: string[] })[] = found.map(({ s, read }) => ({
@@ -89,7 +88,10 @@ export async function build(args: Args): Promise<void> {
     const poster = posters?.includes(s.name) ? { image: `og/${s.name}.png`, alt: caption(s) || (s.meta?.title ?? s.name) } : {};
     page(["components", s.name], { title: `${s.meta?.title ?? s.name} - biogl`, description: caption(s) || TAGLINE, ...poster });
     mkdirSync(join(embed, s.name), { recursive: true });
-    copyFileSync(join(embed, "frame.html"), join(embed, s.name, "index.html"));
+    // The page asks for the component's code at once, instead of after the frame's own script has run.
+    const code = scripts.get(s.file);
+    const preload = code ? `  <link rel="modulepreload" crossorigin href="${embedBase}${code}" />\n  </head>` : "</head>";
+    writeFileSync(join(embed, s.name, "index.html"), framePage.replace("</head>", preload));
     writeFileSync(join(site, "components", `${s.name}.md`), markdown(s, linkAssets(source)));
     const item = registryItem({
       name: s.name,
@@ -132,6 +134,13 @@ export async function build(args: Args): Promise<void> {
     `Built ${components.length} component${components.length === 1 ? "" : "s"} into out/site and out/embed, with ${posters?.length ?? 0} poster${posters?.length === 1 ? "" : "s"}.`,
   );
   finish(args, { ok: true, site, embed, components: components.map((s) => s.name), posters: posters ?? [] });
+}
+
+/** Each component's file, and the script it was built into. */
+function scriptsOf(built: Awaited<ReturnType<typeof viteBuild>>): Map<string, string> {
+  const outputs = Array.isArray(built) ? built : "output" in built ? [built] : [];
+  const chunks = outputs.flatMap((o) => o.output).filter((c) => c.type === "chunk");
+  return new Map(chunks.flatMap((c) => (c.facadeModuleId ? [[c.facadeModuleId, c.fileName] as const] : [])));
 }
 
 /** image: a path under the site, og.png when left out. alt: what the image shows. */

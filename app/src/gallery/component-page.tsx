@@ -101,10 +101,14 @@ export function ComponentPage({ item }: { item: Item }) {
 
   // The frame starts with the values and the ground set so far. The stage keeps the address it
   // opened with: a new address would reload the frame (a blank flash on every change), so later
-  // changes go by message. The share popup opens its own frame, with the values of now.
+  // changes go by message. Back from the code, a new frame opens with the values of now. The share popup opens its own frame, with the values of now.
   const params = { ...Object.fromEntries(Object.entries(values).map(([k, v]) => [`p.${k}`, v])), bg: ground };
   const src = spec ? frameUrl(item.name, params) : "";
-  const [stageSrc] = useState(src);
+  const [stageSrc, setStageSrc] = useState(src);
+  const show = (next: View) => {
+    if (next !== view) setStageSrc(src);
+    setView(next);
+  };
   const props = Object.entries(spec?.params ?? {});
 
   return (
@@ -117,7 +121,7 @@ export function ComponentPage({ item }: { item: Item }) {
             </Link>
             <div className="seg" role="tablist" aria-label="View">
               {(["preview", "code"] as const).map((v) => (
-                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}>
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => show(v)}>
                   {v === "preview" ? "Preview" : "Code"}
                 </button>
               ))}

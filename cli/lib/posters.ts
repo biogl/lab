@@ -10,6 +10,8 @@ import type { Ground } from "../../contract/index.ts";
 
 export const POSTER = { width: 1200, height: 630 } as const;
 const SETTLE_MS = 2000;
+// Most of a poster is waiting: a few at a time, so a large collection still builds in minutes.
+const PAGES = 4;
 
 export type PosterTarget = { name: string; ground: Ground };
 
@@ -48,26 +50,30 @@ export async function takePosters(root: string, targets: PosterTarget[], dir: st
   mkdirSync(dir, { recursive: true });
   const taken: string[] = [];
   try {
-    for (const t of targets) {
-      const page = await browser.newPage({ viewport: POSTER, deviceScaleFactor: 1, reducedMotion: "no-preference" });
-      try {
-        // The built frame runs only in a sandboxed iframe (else it shows the notice page), so the
-        // poster is taken the way the gallery shows it: in such an iframe, filling the page.
-        const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}`;
-        await page.setContent(
-          `<style>html,body{margin:0;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100vh}</style>` +
-            `<script>window.__biogl=[];addEventListener("message",(e)=>window.__biogl.push(e.data));</script>` +
-            `<iframe src="${src}" sandbox="allow-scripts"></iframe>`,
-        );
-        await page.waitForFunction(() => (window as any).__biogl.some((m: any) => m?.type === "biogl:ready"), null, { timeout: 15000 });
-        await page.waitForTimeout(SETTLE_MS);
-        writeFileSync(join(dir, `${t.name}.png`), await page.screenshot({ type: "png" }));
-        taken.push(t.name);
-      } catch {
-        // no poster for this one: its page keeps the common image
+    const left = [...targets];
+    const work = async () => {
+      for (let t = left.shift(); t; t = left.shift()) {
+        const page = await browser.newPage({ viewport: POSTER, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+        try {
+          // The built frame runs only in a sandboxed iframe (else it shows the notice page), so the
+          // poster is taken the way the gallery shows it: in such an iframe, filling the page.
+          const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}`;
+          await page.setContent(
+            `<style>html,body{margin:0;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100vh}</style>` +
+              `<script>window.__biogl=[];addEventListener("message",(e)=>window.__biogl.push(e.data));</script>` +
+              `<iframe src="${src}" sandbox="allow-scripts"></iframe>`,
+          );
+          await page.waitForFunction(() => (window as any).__biogl.some((m: any) => m?.type === "biogl:ready"), null, { timeout: 15000 });
+          await page.waitForTimeout(SETTLE_MS);
+          writeFileSync(join(dir, `${t.name}.png`), await page.screenshot({ type: "png" }));
+          taken.push(t.name);
+        } catch {
+          // no poster for this one: its page keeps the common image
+        }
+        await page.close();
       }
-      await page.close();
-    }
+    };
+    await Promise.all(Array.from({ length: PAGES }, work));
   } finally {
     await browser.close();
     await server.close();

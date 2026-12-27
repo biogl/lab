@@ -1,0 +1,119 @@
+// The built gallery with a large collection: it stays light, it fits a phone, and it keeps what the visitor set.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { build, preview, type PreviewServer } from "vite";
+import { loadPlaywright } from "../cli/lib/browser.ts";
+import { viteConfig } from "../vite/config.ts";
+
+const COUNT = 200; // nine pages of cards
+const PORT = 5297;
+const pw = await loadPlaywright();
+const browser = await pw?.chromium.launch().catch(() => pw.chromium.launch({ channel: "chrome" }).catch(() => null));
+const options = { skip: browser ? false : "no Chromium or Chrome", timeout: 120_000 };
+
+let out = "";
+let server: PreviewServer;
+const site = `http://localhost:${PORT}/ui/`;
+
+before(async () => {
+  if (!browser) return;
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "lab-gallery-")));
+  out = join(root, "out");
+  mkdirSync(join(root, "slider"));
+  const source = readFileSync(join(import.meta.dirname, "witness/slider/helix-unzip.tsx"), "utf8");
+  for (let i = 1; i <= COUNT; i++) {
+    writeFileSync(join(root, "slider", `helix-${i}.tsx`), source.replace(/title: "[^"]*"/, `title: "Helix ${i}"`));
+  }
+  const embedUrl = `${site}embed/`;
+  await build(viteConfig("site", root, { base: "/ui/", embedUrl, embedVersion: "test", outDir: out }));
+  await build(viteConfig("embed", root, { base: "/ui/embed/", embedUrl, outDir: join(out, "embed") }));
+  const page = readFileSync(join(out, "embed/frame.html"));
+  for (let i = 1; i <= COUNT; i++) {
+    mkdirSync(join(out, "embed", `helix-${i}`));
+    writeFileSync(join(out, "embed", `helix-${i}`, "index.html"), page);
+  }
+  // The frame has an opaque origin: its scripts load only if the server allows any origin, as Pages does.
+  server = await preview({
+    root,
+    base: "/ui/",
+    logLevel: "silent",
+    build: { outDir: out },
+    preview: { port: PORT, strictPort: true, cors: true },
+  });
+});
+
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+async function open(path: string, width: number) {
+  const page = await browser!.newPage({ viewport: { width, height: 800 } });
+  await page.route("https://**", (route) => route.abort());
+  await page.goto(site + path, { waitUntil: "load" });
+  // the page listens to the keyboard once its effects have run, a frame after it shows
+  await page.locator("main").waitFor();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50))));
+  return page;
+}
+
+test("a frame's script says nothing of the other components", options, () => {
+  const assets = join(out, "embed/assets");
+  const frame = readdirSync(assets).find((f) => /^frame-.*\.js$/.test(f))!;
+  assert.doesNotMatch(readFileSync(join(assets, frame), "utf8"), /Helix \d/);
+});
+
+test("a page of cards starts only the frames near the window", options, async () => {
+  const page = await open("components", 1280);
+  await page.waitForSelector(".card iframe");
+  await page.waitForTimeout(300);
+  const [cards, frames] = [await page.locator(".card").count(), await page.locator(".card iframe").count()];
+  assert.ok(frames < cards, `${frames} frames for ${cards} cards`);
+  await page.locator(".card").last().scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector(".card:last-child iframe"));
+  await page.close();
+});
+
+for (const width of [393, 320]) {
+  test(`at ${width} px nothing sticks out of the window`, options, async () => {
+    const page = await open("components?page=5", width);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.goto(`${site}components/helix-1`);
+    await page.getByRole("button", { name: "Share" }).click();
+    const [box, post] = [await page.locator("dialog").boundingBox(), await page.getByRole("button", { name: "Post on X" }).boundingBox()];
+    assert.ok(post!.x + post!.width <= box!.x + box!.width - 8, "the share popup holds its buttons");
+    await page.close();
+  });
+}
+
+test("the search keeps the chosen line in view", options, async () => {
+  const page = await open("components", 1280);
+  await page.keyboard.press("Control+k");
+  await page.locator(".palette input:focus").waitFor();
+  for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowDown");
+  await page.locator('.palette-list li:nth-child(41)[aria-selected="true"]').waitFor();
+  const seen = await page.evaluate(() => {
+    const [line, list] = ['.palette-list [aria-selected="true"]', ".palette-list"].map((s) =>
+      document.querySelector(s)!.getBoundingClientRect(),
+    );
+    return line.top >= list.top - 1 && line.bottom <= list.bottom + 1;
+  });
+  assert.ok(seen);
+  await page.close();
+});
+
+test("the settings survive a look at the code", options, async () => {
+  const page = await open("components/helix-1", 1280);
+  await page.locator(".row-range input").first().focus();
+  await page.keyboard.press("End");
+  const set = await page.locator(".row-range output").first().textContent();
+  await page.getByRole("tab", { name: "Code" }).click();
+  await page.getByRole("tab", { name: "Preview" }).click();
+  const src = new URL((await page.locator(".sheet-view iframe").getAttribute("src"))!);
+  const name = await page.locator(".row-range input").first().getAttribute("aria-label");
+  assert.equal(src.searchParams.get(`p.${name}`), set);
+  await page.close();
+});

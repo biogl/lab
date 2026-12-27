@@ -1,6 +1,6 @@
 // A card of the grid: the preview fills it, labelled inside.
 // A real component shows its frame, still. A placeholder shows an empty preview.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Link, useTheme } from "./chrome.tsx";
 import { typeLabel, type Item } from "./catalog.ts";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
@@ -25,6 +25,25 @@ export function Blank() {
   );
 }
 
+/** True from the moment the element is within a screen of the window. The browser's own lazy loading starts
+ * up to 2500 px away, which is every card of a page at once. */
+function useNear(ref: RefObject<HTMLElement | null>): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [ref]);
+  return near;
+}
+
 /** The narrowest width a component is previewed at, in px. */
 const PREVIEW = 336;
 
@@ -47,6 +66,7 @@ export function Card({ item, className }: { item: Item; className?: string }) {
   }, [theme]);
   // A component is drawn for a card of PREVIEW px: in a narrower one the whole preview shrinks, like a picture.
   const media = useRef<HTMLDivElement>(null);
+  const near = useNear(media);
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / PREVIEW)));
@@ -56,7 +76,7 @@ export function Card({ item, className }: { item: Item; className?: string }) {
   return (
     <Link to={`/components/${item.name}`} className={`card ${className ?? ""}`} style={{ "--ground": GROUNDS[theme].bg } as CSSProperties}>
       <div className="card-media" ref={media} style={{ "--scale": scale } as CSSProperties}>
-        {item.spec ? <iframe ref={frame} src={src} title={item.title} loading="lazy" sandbox={frameSandbox} tabIndex={-1} /> : <Blank />}
+        {!item.spec ? <Blank /> : near && <iframe ref={frame} src={src} title={item.title} sandbox={frameSandbox} tabIndex={-1} />}
       </div>
       <span className="card-tag">
         <span className="card-title">{item.title}</span>

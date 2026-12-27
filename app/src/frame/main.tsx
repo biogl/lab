@@ -1,16 +1,15 @@
 // The frame runtime: runs one component alone, inside the gallery's sandboxed iframe.
 // Anywhere else (opened alone, or embedded without the sandbox) it runs nothing and links to the gallery.
 import { createRoot } from "react-dom/client";
-import { loaders, components } from "virtual:biogl/components";
+import { loaders } from "virtual:biogl/components";
 import { forceReducedMotion, installSlowClock, installSteppableClock } from "./clock.ts";
-import { Stage } from "./stage.tsx";
+import { Stage, type Spec } from "./stage.tsx";
 import { keepWebglPicture } from "./webgl.ts";
 import { componentUrl } from "../../../contract/site.ts";
 import "./frame.css";
 
 const query = new URLSearchParams(location.search);
 const name = query.get("s") ?? location.pathname.split("/").filter(Boolean).pop() ?? "";
-const spec = components.find((s) => s.name === name);
 const root = createRoot(document.getElementById("stage")!);
 
 // The component runs only where the frame's origin is opaque: inside an iframe with sandbox="allow-scripts".
@@ -31,13 +30,15 @@ if ((window.origin !== "null" && !dev) || (dev && query.get("alone") === "1")) {
       </a>
     </Notice>,
   );
-} else if (!spec || !loaders[name]) {
+} else if (!Object.hasOwn(loaders, name)) {
   root.render(<p className="alone">No component called {name}.</p>);
 } else {
   if (query.get("rm") === "1") forceReducedMotion();
   if (dev) installSlowClock(Number(query.get("slow")));
   installSteppableClock();
   keepWebglPicture();
-  const mod = await loaders[name]();
-  root.render(<Stage spec={spec} View={mod.default} query={query} />);
+  // What the frame knows of the component comes from its own file, never from the list: every card of the
+  // gallery loads its own copy of this script, so it must not grow with the collection.
+  const { default: View, ...exports } = await loaders[name]();
+  root.render(<Stage spec={{ name, ...exports } as Spec} View={View} query={query} />);
 }
