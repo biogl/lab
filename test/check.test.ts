@@ -34,6 +34,7 @@ const TESTED_IN: Partial<Record<ErrorCode, string>> = {
   E_BROWSER_MOTION: "browser.test.ts",
   E_BROWSER_CRASH: "browser.test.ts",
   E_BROWSER_MOBILE: "browser.test.ts",
+  E_BROWSER_KEYS: "browser.test.ts",
   E_BROWSER_SIZE: "browser.test.ts",
   E_BROWSER_CAPTURE: "browser.test.ts",
   W_BROWSER_FPS: "browser.test.ts",

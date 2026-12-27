@@ -822,10 +822,13 @@ html {
 
 .card-media iframe {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--scale, 1));
+  height: calc(100% / var(--scale, 1));
   border: 0;
+  transform: scale(var(--scale, 1));
+  transform-origin: 0 0;
   pointer-events: none;
 }
 
@@ -888,6 +891,20 @@ html {
 @container card (max-width: 15rem) {
   .card-cat {
     display: none;
+  }
+}
+
+/* There the pill would hide half of the demo: on a touch screen the name goes under it. */
+@media (hover: none) {
+  @container card (max-width: 15rem) {
+    .card-tag {
+      position: static;
+      max-width: none;
+      padding: 0 var(--s-4) var(--s-3);
+      border-radius: 0;
+      background: var(--ground);
+      box-shadow: none;
+    }
   }
 }
 

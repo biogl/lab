@@ -13,12 +13,13 @@ const lab = join(here, "..", "cli", "index.ts");
 
 const ready =
   spawnSync(process.execPath, ["-e", "import('playwright').then(p=>p.webkit.launch()).then(b=>b.close())"], { cwd: here }).status === 0;
-const options = { skip: !ready && !process.env.CI && "Playwright browsers missing", timeout: 400_000 };
+const options = { skip: !ready && !process.env.CI && "Playwright browsers missing", timeout: 600_000 };
 
 const EXPECTED: Record<string, string[]> = {
   "bad-canvas": ["E_BROWSER_SIZE"],
   "bad-deaf": ["W_BROWSER_GESTURE", "W_BROWSER_GROUND"], // ink on a dark ground: it disappears too
   "bad-empty": ["E_BROWSER_EMPTY"],
+  "bad-keys": ["E_BROWSER_KEYS"],
   "bad-load": ["E_BROWSER_CRASH"],
   "bad-shadow": ["E_BROWSER_CAPTURE"],
   "bad-share": ["E_BROWSER_CAPTURE"],

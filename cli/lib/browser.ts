@@ -9,12 +9,13 @@ import type { ReadComponent } from "./read.ts";
 import { changedShare, inkShare, readPng } from "./png.ts";
 import { GROUNDS, type Ground } from "../../contract/index.ts";
 
-export type BrowserTarget = { name: string; rel: string; ground: Ground; gesture: string; demo?: unknown[][] };
+export type BrowserTarget = { name: string; rel: string; ground: Ground; gesture: string; keys: string[]; demo?: unknown[][] };
 /** What the browser checks need to know of a component that passed the static ones. */
 export function browserTarget(file: ComponentFile, read: ReadComponent): BrowserTarget {
-  const meta = read.exports.meta as { ground?: string; gesture: string };
+  const meta = read.exports.meta as { ground?: string; gesture: string; keys?: Record<string, string> };
   const demo = read.exports.demo as unknown[][] | undefined;
-  return { name: file.name, rel: file.rel, ground: meta.ground === "dark" ? "dark" : "light", gesture: meta.gesture, demo };
+  const ground = meta.ground === "dark" ? "dark" : "light";
+  return { name: file.name, rel: file.rel, ground, gesture: meta.gesture, keys: Object.keys(meta.keys ?? {}), demo };
 }
 
 export type BrowserResult = { errors: Problem[]; warnings: Problem[]; measures: Record<string, number> };
@@ -36,12 +37,18 @@ const MIN_FPS = 50;
 const MIN_GESTURE = 0.00002; // the gesture changes at least this much of the frame: 20 pixels, one digit
 const SPILL = 8; // px the content may exceed the frame by (an inline svg leaves a few under it)
 
-/** The frames a component must fit, after being resized live: a square, a column, a banner. */
+/** The frames a component must fit, after being resized live: a card of the gallery, a square, a column, a banner. */
 const SIZES = [
+  { width: 336, height: 252 },
   { width: 360, height: 360 },
   { width: 320, height: 700 },
   { width: 1200, height: 360 },
 ];
+
+/** Where a finger lands to scroll the page, in share of the frame: nine places. */
+const FINGERS = [0.15, 0.5, 0.85].flatMap((y) => [0.15, 0.5, 0.85].map((x) => [x, y]));
+/** Of these, how many the component may keep: the one part that is pulled up or down. */
+const MAX_HELD = 1;
 
 /** What the hand does when the component has no demo of its own. Same steps as contract/demo.ts. */
 const HAND: Record<string, unknown[][]> = {
@@ -94,6 +101,7 @@ export async function browserChecks(root: string, targets: BrowserTarget[]): Pro
         const ctx = await browser.newContext({ ...context, reducedMotion: "no-preference" });
         try {
           await checkOne(ctx.newPage.bind(ctx), origin, t, label, r);
+          if (engine === "chromium") await checkFinger(browser, origin, t, r);
         } catch (e) {
           r.errors.push({ code: "E_BROWSER_CRASH", file: t.rel, detail: `(${label}: ${(e as Error).message.split("\n")[0]})` });
         }
@@ -105,6 +113,84 @@ export async function browserChecks(root: string, targets: BrowserTarget[]): Pro
     await server.close();
   }
   return results;
+}
+
+/**
+ * A finger goes up from nine places of the component, inside a page taller than the screen: the page must follow.
+ * In Chromium, the only engine Playwright gives a real finger to.
+ */
+async function checkFinger(browser: Browser, origin: string, t: BrowserTarget, r: BrowserResult) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await ctx.newPage();
+    const frame = `<iframe src="${origin}/frame.html?s=${t.name}&bg=${t.ground}" style="display:block;width:390px;height:392px;border:0">`;
+    await page.route(`${origin}/finger`, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;height:3000px;padding-top:300px">${frame}`,
+      }),
+    );
+    await page.goto(`${origin}/finger`, { waitUntil: "load" });
+    await page.frameLocator("iframe").locator(".scene").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    const hand = await ctx.newCDPSession(page);
+    const held: string[] = [];
+    for (const [fx, fy] of FINGERS) {
+      await page.evaluate(() => scrollTo(0, 100));
+      await page.waitForTimeout(100);
+      const x = 390 * fx;
+      const y = 200 + 392 * fy;
+      await hand.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 10; i++) {
+        await hand.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 15 * i }] });
+        await page.waitForTimeout(16);
+      }
+      await hand.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(150);
+      if ((await page.evaluate(() => scrollY)) < 150) held.push(`${fx},${fy}`);
+    }
+    r.measures["phone.held"] = held.length;
+    if (held.length > MAX_HELD)
+      r.errors.push({ code: "E_BROWSER_MOBILE", file: t.rel, detail: `(it keeps the finger at ${held.join(" ")})` });
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** The start of the demo, up to its first press, then let go. */
+function press(hand: unknown[][]): unknown[][] {
+  const at = hand.findIndex((s) => s[0] === "down" || s[0] === "click");
+  if (at < 0) return [["click", 0.5, 0.5]];
+  return hand[at][0] === "click" ? hand.slice(0, at + 1) : [...hand.slice(0, at + 1), ["wait", 60], ["up"]];
+}
+
+/** In the page: null when at least one key is answered, else what went wrong. */
+async function unheard({ keys, passed }: { keys: string[]; passed: boolean }): Promise<string | null> {
+  const scene = document.querySelector(".scene")!;
+  const wait = () => new Promise((done) => setTimeout(done, 120));
+  await wait();
+  if (!passed && !scene.contains(document.activeElement)) {
+    // Only a press on something that takes the keys counts. Not a button: Safari never gives it the focus.
+    return (window as any).__pressed ? "nothing in it has the focus" : null;
+  }
+  let heard = false;
+  addEventListener("keydown", (e) => (heard ||= e.defaultPrevented));
+  addEventListener("input", () => (heard = true), true);
+  for (const name of keys) {
+    const key = name === "Space" ? " " : name;
+    if (passed) {
+      postMessage({ type: "biogl:key", key }, "*");
+      await wait();
+    } else {
+      const target = document.activeElement!;
+      // the browser itself answers for its own controls
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return null;
+      if (target.tagName === "BUTTON" && (key === " " || key === "Enter")) return null;
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    }
+    if (heard) return null;
+  }
+  return `${keys.join(", ")} change nothing`;
 }
 
 async function checkOne(newPage: () => Promise<Page>, origin: string, t: BrowserTarget, label: string, r: BrowserResult) {
@@ -173,9 +259,26 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
   } else {
     const misfit = await fits(own.page);
     if (misfit) r.errors.push(problem("E_BROWSER_SIZE", misfit));
-    // The finger must reach the component, not scroll the page: a global style can undo what the frame sets.
-    const touch = await own.page.evaluate(() => getComputedStyle(document.querySelector(".scene")!).touchAction);
-    if (touch !== "none") r.errors.push(problem("E_BROWSER_MOBILE", `touch-action is ${touch}`));
+  }
+
+  // The keys: after a press on the component, and with no press at all, when the page passes the first one on.
+  if (t.keys.length) {
+    for (const way of ["after a press", "from the page"] as const) {
+      const p = await open(`&bg=${t.ground}`);
+      if (way === "after a press") {
+        await p.page.evaluate(() =>
+          addEventListener(
+            "pointerdown",
+            (e) => ((window as any).__pressed = (e.target as Element).closest("[tabindex], input, select, textarea")),
+            true,
+          ),
+        );
+        await play(p.page, press(hand));
+      }
+      const deaf = await p.page.evaluate(unheard, { keys: t.keys, passed: way === "from the page" });
+      if (deaf) r.errors.push(problem("E_BROWSER_KEYS", `${way}, ${deaf}`));
+      await p.page.close();
+    }
   }
 
   // 2. The share card: the image everywhere, the video (the demo played) on the desktop.

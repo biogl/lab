@@ -4,6 +4,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `lab check --browser` puts a finger on the component in nine places: the page must scroll (`E_BROWSER_MOBILE`).
+- It also presses the keys of `meta.keys`, after a click and without one (`E_BROWSER_KEYS`), and tries the size of a gallery card, 336 × 252.
+
+### Changed
+
+- The frame no longer keeps the finger: up and down scroll the page, sideways and a tap are the component's (`touch-action: pan-y`).
+
+### Fixed
+
+- The keys of a component work without a click on it first, as long as its stage is in view.
+- On a phone, the small cards show the whole component, with its name under it.
+
 ## [0.3.0] - 2026-12-22
 
 ### Changed
