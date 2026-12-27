@@ -39,7 +39,7 @@ export default function Pressed() {
   return (
     <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}>
       <div style={{ width: 300, height: 200, background: "#00f" }}>
-        <button type="button" aria-pressed={on} onClick={() => set(true)} style={{ width: 60, height: 200 }}>
+        <button type="button" aria-pressed={on} onClick={() => navigator.clipboard.writeText("demo").then(() => set(true))} style={{ width: 60, height: 200 }}>
           Press
         </button>
       </div>
