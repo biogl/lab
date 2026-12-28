@@ -5,15 +5,34 @@ const KEY_TARGETS = ["[role='slider'][tabindex='0'], input[type='range']", "[tab
 
 /** A key the page passes on: the component takes the focus, so the next keys reach it by themselves. */
 export function pressKey(key: string, shiftKey: boolean) {
-  const target = KEY_TARGETS.map((s) => document.querySelector<HTMLElement | SVGElement>(`.scene :is(${s}):not(:disabled)`)).find(Boolean);
+  const target =
+    typedIn() ?? KEY_TARGETS.map((s) => document.querySelector<HTMLElement | SVGElement>(`.scene :is(${s}):not(:disabled)`)).find(Boolean);
   if (!target) return;
   target.focus({ preventScroll: true });
   const taken = !target.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
   target.dispatchEvent(new KeyboardEvent("keyup", { key, shiftKey, bubbles: true }));
   if (taken) return;
-  // The browser gives its own answer to real keys only: do the same for the two native controls that have one.
+  // The browser gives its own answer to real keys only: do the same for the native controls that have one.
   if (target instanceof HTMLInputElement && target.type === "range") moveRange(target, key);
   else if (target instanceof HTMLButtonElement && (key === "Enter" || key === " ")) target.click();
+  else if (isText(target) && !target.readOnly) {
+    if (key.length === 1) setValue(target, target.value + key);
+    else if (key === "Backspace") setValue(target, target.value.slice(0, -1));
+    else if (key === "Enter" && target instanceof HTMLInputElement) target.form?.requestSubmit();
+  }
+}
+
+const TEXT = /^(text|email|search|tel|url|password)$/;
+
+/** A field one writes in. */
+export function isText(e: Element | null): e is HTMLInputElement | HTMLTextAreaElement {
+  return e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && TEXT.test(e.type));
+}
+
+/** The text field of the component that has the focus: what is typed goes there, before any other control. */
+function typedIn() {
+  const e = document.activeElement;
+  return isText(e) && e.closest(".scene") ? e : null;
 }
 
 function moveRange(input: HTMLInputElement, key: string) {
@@ -28,8 +47,12 @@ function moveRange(input: HTMLInputElement, key: string) {
 
 /** Gives a slider of the browser a value, as a hand on it would. */
 export function setRange(input: HTMLInputElement, value: number) {
-  // React follows an input by its value setter: go through the native one, so it sees the change.
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(value));
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+  setValue(input, String(value));
   input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  // React follows a field by its value setter: go through the native one, so it sees the change.
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")!.set!.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
 }

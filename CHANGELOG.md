@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A component with a form works on the site: its preview now hears the form being submitted. Nothing is sent, the preview's policy forbids it.
+- In the share video, the `type` step of a demo writes in the text field that has the focus, and a click on a field gives it the focus.
+
 ## [0.5.1] - 2026-12-28
 
 ### Fixed

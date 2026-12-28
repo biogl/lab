@@ -1,7 +1,7 @@
 // Plays a component's demo (see contract/demo.ts) as pointer, key and wheel events, on a clock the
 // caller moves forward. Coordinates go from 0 to 1 inside the scene. The demo loops.
 
-import { pressKey, setRange } from "./keys.ts";
+import { isText, pressKey, setRange } from "./keys.ts";
 
 type Event =
   | { at: number; kind: "pointer"; type: "pointerdown" | "pointerup"; x: number; y: number }
@@ -75,8 +75,11 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
     };
     const buttons = down ? 1 : 0;
     target.dispatchEvent(new PointerEvent(type, { ...init, buttons, button: type === "pointermove" ? -1 : 0 }));
-    // The browser gives its own answer to a real hand only: do the same for a click, and for its own slider.
-    if (type === "pointerdown") pressed = target;
+    // The browser gives its own answer to a real hand only: do the same for a click, its own slider and its text fields.
+    if (type === "pointerdown") {
+      pressed = target;
+      if (isText(target)) target.focus({ preventScroll: true });
+    }
     if (type !== "pointerup" && pressed instanceof HTMLInputElement && pressed.type === "range") slide(pressed, cx);
     if (type === "pointerup") {
       if (pressed === target) target.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));

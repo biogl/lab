@@ -14,5 +14,6 @@ export function frameUrl(name: string, options: Record<string, string | number |
 }
 
 // In a build the frame runs sandboxed: without allow-same-origin its origin is opaque, so it
-// cannot read the gallery. In dev some embedded browsers refuse the sandbox on localhost.
-export const frameSandbox = import.meta.env.DEV ? undefined : "allow-scripts";
+// cannot read the gallery. "allow-forms" lets a component hear its own form being submitted; nothing
+// is sent, the frame's policy says form-action 'none'. In dev some embedded browsers refuse the sandbox on localhost.
+export const frameSandbox = import.meta.env.DEV ? undefined : "allow-scripts allow-forms";

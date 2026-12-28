@@ -31,6 +31,7 @@ const EXPECTED: Record<string, string[]> = {
   "bad-tall": ["E_BROWSER_SIZE"],
   "bad-touch": ["E_BROWSER_MOBILE"],
   "ok-card": [],
+  "ok-form": [],
   "ok-webgl": [],
 };
 
