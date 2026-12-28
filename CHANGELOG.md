@@ -150,7 +150,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/biogl/lab/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/biogl/lab/compare/v0.4.6...v0.5.0
 [0.4.6]: https://github.com/biogl/lab/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/biogl/lab/compare/v0.4.4...v0.4.5
