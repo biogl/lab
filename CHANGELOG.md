@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
 ### Fixed
 
 - The previews come with their own Inter, upright and italic. They used the one of the visitor's machine: all the text could turn italic, or use another font.
@@ -148,7 +150,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/biogl/lab/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/biogl/lab/compare/v0.4.6...v0.5.0
 [0.4.6]: https://github.com/biogl/lab/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/biogl/lab/compare/v0.4.4...v0.4.5
