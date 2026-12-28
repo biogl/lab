@@ -27,8 +27,11 @@ export function ShareDialog({
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const made = useRef<Partial<Record<CaptureKind, Made>>>({});
+  const asked = useRef(new Set<CaptureKind>());
+  const failed = useRef<Partial<Record<CaptureKind, string>>>({});
   const [kind, setKind] = useState<CaptureKind>("image");
   const [state, setState] = useState<State>({ step: "making", kind: "image" });
+  const [percent, setPercent] = useState(0);
   const [saved, setSaved] = useState("");
   const url = componentUrl(name);
   const text = `${title}, on biogl`;
@@ -39,11 +42,19 @@ export function ShareDialog({
     return () => Object.values(all).forEach((m) => m && URL.revokeObjectURL(m.url));
   }, []);
 
-  const ask = (k: CaptureKind) => {
+  /** Asks the frame for a picture, once: it makes one at a time, and may be at it already. */
+  const make = (k: CaptureKind) => {
+    if (!ready.current || asked.current.has(k)) return;
+    asked.current.add(k);
+    frame.current?.contentWindow?.postMessage({ type: "biogl:capture", id: k, kind: k, ground }, "*");
+  };
+
+  const show = (k: CaptureKind) => {
     const done = made.current[k];
-    if (done) return setState({ step: "ready", made: done });
-    setState({ step: "making", kind: k });
-    if (ready.current) frame.current?.contentWindow?.postMessage({ type: "biogl:capture", id: k, kind: k, ground }, "*");
+    const message = failed.current[k];
+    if (done) setState({ step: "ready", made: done });
+    else if (message) setState({ step: "failed", message });
+    else setState({ step: "making", kind: k });
   };
 
   useEffect(() => {
@@ -54,18 +65,25 @@ export function ShareDialog({
       if (data?.type === "biogl:ready") {
         ready.current = true;
         // a moment for the component to settle before the first picture
-        window.setTimeout(() => frame.current?.contentWindow?.postMessage({ type: "biogl:capture", id: kind, kind, ground }, "*"), 600);
+        window.setTimeout(() => make("image"), 600);
       } else if (data?.type === "biogl:captured" && data.blob instanceof Blob) {
         const k = data.id as CaptureKind;
         const m = { kind: k, blob: data.blob, url: URL.createObjectURL(data.blob) };
         made.current[k] = m;
-        setKind((current) => {
-          if (current === k) setState({ step: "ready", made: m });
-          return current;
-        });
+        if (k === kind) show(k);
+        next(k);
+      } else if (data?.type === "biogl:capture-progress") {
+        if (data.id === "video") setPercent(Number(data.percent));
       } else if (data?.type === "biogl:capture-failed") {
-        setState({ step: "failed", message: String(data.message) });
+        const k = data.id as CaptureKind;
+        failed.current[k] = String(data.message);
+        if (k === kind) show(k);
+        next(k);
       }
+    };
+    // A video takes a while: on a computer it is made behind the image, before it is asked for.
+    const next = (k: CaptureKind) => {
+      if (k === "image" && (kind === "video" || matchMedia("(pointer: fine)").matches)) make("video");
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -74,7 +92,9 @@ export function ShareDialog({
   const pick = (k: CaptureKind) => {
     setKind(k);
     setSaved("");
-    ask(k);
+    show(k);
+    // the image comes first, then the video
+    if (made.current.image || failed.current.image) make(k);
   };
 
   const file = (m: Made) => new File([m.blob], `${name}.${m.blob.type.split("/")[1] ?? "bin"}`, { type: m.blob.type });
@@ -136,7 +156,9 @@ export function ShareDialog({
           ) : (
             <video src={state.made.url} autoPlay loop muted playsInline />
           ))}
-        {state.step === "making" && <p className="share-note">{state.kind === "image" ? "Making the image…" : "Making the video…"}</p>}
+        {state.step === "making" && (
+          <p className="share-note">{state.kind === "image" ? "Making the image…" : `Making the video… ${percent}%`}</p>
+        )}
         {state.step === "failed" && <p className="share-note">{state.message}</p>}
       </div>
 

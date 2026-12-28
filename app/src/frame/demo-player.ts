@@ -9,7 +9,8 @@ type Event =
   | { at: number; kind: "wheel"; dy: number };
 type Move = { from: number; to: number; x0: number; y0: number; x1: number; y1: number };
 
-export type DemoPlayer = { advance(ms: number): void; length: number };
+/** `advance` says whether the hand did something on the way. */
+export type DemoPlayer = { advance(ms: number): boolean; length: number };
 
 export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
   if (!steps?.length) return null;
@@ -51,8 +52,10 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
   let pos = { x: 0.5, y: 0.5 };
   let down = false;
   let pressed: Element | null = null;
+  let acts = 0;
 
   const point = () => {
+    acts++;
     const box = document.querySelector(".scene")!.getBoundingClientRect();
     const cx = box.left + pos.x * box.width;
     const cy = box.top + pos.y * box.height;
@@ -84,6 +87,7 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
   return {
     length,
     advance(ms: number) {
+      const before = acts;
       const lap = Math.floor(ms / length);
       const local = ms - lap * length;
       // events of every lap passed since the last call, then of this lap up to now
@@ -100,6 +104,7 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
             down = e.type === "pointerdown";
             pointer(e.type);
           } else if (e.kind === "key") {
+            acts++;
             pressKey(e.key, false);
           } else {
             const { cx, cy, target } = point();
@@ -124,6 +129,7 @@ export function demoPlayer(steps: unknown[][] | undefined): DemoPlayer | null {
         pos = { x: m.x0 + (m.x1 - m.x0) * e, y: m.y0 + (m.y1 - m.y0) * e };
         pointer("pointermove");
       }
+      return acts > before;
     },
   };
 }
