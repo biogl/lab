@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The previews come with their own Inter, upright and italic. They used the one of the visitor's machine: all the text could turn italic, or use another font.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

@@ -23,8 +23,9 @@ export function viteConfig(target: Target, collection: string, opts: ConfigOptio
         ? { frame: join(APP_ROOT, "frame.html") }
         : undefined;
   // The built frame has an opaque origin: it may show its own files but not read them back, which the
-  // share image needs. So a component's images are written into its code.
-  const assetsInlineLimit = target === "embed" ? ASSET_FOLDER_BYTES : undefined;
+  // share image needs. So a component's images are written into its code. The fonts stay files: a preview reads only the ones it uses.
+  const assetsInlineLimit =
+    target === "embed" ? (file: string, content: Buffer) => !file.endsWith(".woff2") && content.length <= ASSET_FOLDER_BYTES : undefined;
   return {
     configFile: false,
     root: APP_ROOT,
