@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 
 - The site has a page about MCP: how to let an agent find a component and add it.
@@ -142,7 +144,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/biogl/lab/compare/v0.4.6...v0.5.0
 [0.4.6]: https://github.com/biogl/lab/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/biogl/lab/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/biogl/lab/compare/v0.4.3...v0.4.4
