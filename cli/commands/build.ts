@@ -13,7 +13,7 @@ import { deliver, importedAssets } from "../lib/deliver.ts";
 import { registryIndex, registryItem } from "../lib/registry.ts";
 import { viteConfig } from "../../vite/config.ts";
 import { BRAND_ZIP, brandZip } from "../../vite/brand.ts";
-import { takePosters } from "../lib/posters.ts";
+import { takePosters, type PosterTarget } from "../lib/posters.ts";
 
 // The defaults until the collection has its domain. A frame only runs in a sandboxed iframe, so the frames
 // can live on the gallery's site: copy out/embed into out/site/embed, or give another host with --embed-url.
@@ -66,7 +66,7 @@ export async function build(args: Args): Promise<void> {
   const ground = (s: { meta?: any }) => (s.meta?.ground === "dark" ? ("dark" as const) : ("light" as const));
   const posters = await takePosters(
     root,
-    components.map((s) => ({ name: s.name, ground: ground(s) })),
+    components.map((s) => ({ name: s.name, ground: ground(s), scene: s.scene })),
     join(site, "og"),
     { built: { dir: embed, base: embedBase } },
   );
@@ -181,7 +181,16 @@ function sitemap(urls: string[]): string {
   ].join("\n");
 }
 
-type Built = { name: string; type: string; rel: string; file?: string; meta?: any; facts?: any; params?: Record<string, Param> };
+type Built = {
+  name: string;
+  type: string;
+  rel: string;
+  file?: string;
+  meta?: any;
+  facts?: any;
+  params?: Record<string, Param>;
+  scene?: PosterTarget["scene"];
+};
 
 const caption = (s: Built): string => fillCaption(s.meta?.caption, s.facts);
 

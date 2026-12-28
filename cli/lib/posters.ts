@@ -6,14 +6,19 @@ import { join } from "node:path";
 import { createServer, preview } from "vite";
 import { viteConfig } from "../../vite/config.ts";
 import { loadPlaywright } from "./browser.ts";
-import type { Ground } from "../../contract/index.ts";
+import { GROUNDS, type Ground } from "../../contract/meta.ts";
 
 export const POSTER = { width: 1200, height: 630 } as const;
 const SETTLE_MS = 2000;
 // Most of a poster is waiting: a few at a time, so a large collection still builds in minutes.
 const PAGES = 4;
 
-export type PosterTarget = { name: string; ground: Ground };
+type Size = { width: number; height: number };
+export type PosterTarget = { name: string; ground: Ground; scene?: Size };
+
+/** A link preview is seen small, so the component fills nine tenths of it, up to three times its size. */
+export const posterScale = (scene: Size): number =>
+  Math.max(1, Math.min(3, (0.9 * POSTER.width) / scene.width, (0.9 * POSTER.height) / scene.height));
 
 /** Where the frames come from: the dev server on the sources (lab record), or the built frames
  * (lab build, which runs in production mode, where the dev server does not render). */
@@ -57,9 +62,12 @@ export async function takePosters(root: string, targets: PosterTarget[], dir: st
         try {
           // The built frame runs only in a sandboxed iframe (else it shows the notice page), so the
           // poster is taken the way the gallery shows it: in such an iframe, filling the page.
-          const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}`;
+          // With share=1 it keeps the size it is drawn for, with finer canvases, and the picture is enlarged.
+          const size = t.scene ?? POSTER;
+          const scale = t.scene ? posterScale(t.scene) : 1;
+          const src = `${origin}${frame}?s=${t.name}&bg=${t.ground}${t.scene ? "&share=1" : ""}`;
           await page.setContent(
-            `<style>html,body{margin:0;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100vh}</style>` +
+            `<style>html,body{margin:0;overflow:hidden}body{display:grid;place-content:center;height:100vh;background:${GROUNDS[t.ground].bg}}iframe{display:block;border:0;width:${size.width}px;height:${size.height}px;transform:scale(${scale})}</style>` +
               `<script>window.__biogl=[];addEventListener("message",(e)=>window.__biogl.push(e.data));</script>` +
               `<iframe src="${src}" sandbox="allow-scripts"></iframe>`,
           );

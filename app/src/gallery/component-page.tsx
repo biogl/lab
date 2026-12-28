@@ -15,30 +15,17 @@ import { caption, paramValue, refLink, type Author, type Component, type Param }
 import { Link, useTheme } from "./chrome.tsx";
 import { items, type Item } from "./catalog.ts";
 import { Blank } from "./card.tsx";
+import { Command, Tabs, useCopy } from "./code.tsx";
 import { frameSandbox, frameUrl } from "./frame-url.ts";
 import { ShareDialog } from "./share-dialog.tsx";
 import { GROUNDS, type Ground } from "../frame/capture.ts";
-import { ArrowRight, Check, Copy, CopyPrompt, LinkIcon, ShareIcon } from "./icons.tsx";
+import { ArrowRight, Check, CopyPrompt, LinkIcon, ShareIcon } from "./icons.tsx";
 
 // Links to a component's file point at main.
 const REPO = "https://github.com/biogl/ui";
 
 type Values = Record<string, number | string>;
 type View = "preview" | "code";
-
-/** Copies text, then says so for 1.5 s. */
-function useCopy(): [boolean, (text: string) => void] {
-  const [done, setDone] = useState(false);
-  const timer = useRef<number>(undefined);
-  const copy = (text: string) => {
-    void navigator.clipboard.writeText(text).then(() => {
-      setDone(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setDone(false), 1500);
-    });
-  };
-  return [done, copy];
-}
 
 /** The source of a component, with the values set in Props. */
 function useSource(spec: Component | undefined, values: Values): string {
@@ -478,47 +465,6 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
       <h2>{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Tabs({ tabs }: { tabs: { id: string; label: string; body: ReactNode }[] }) {
-  const [on, setOn] = useState(tabs[0].id);
-  return (
-    <div className="tabs">
-      <div className="seg seg-small" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={on === t.id} onClick={() => setOn(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {tabs.find((t) => t.id === on)?.body}
-    </div>
-  );
-}
-
-/** A block of code with a copy button; "soon" greys it and says it is not there yet. */
-function Command({ text, soon = false }: { text: string; soon?: boolean }) {
-  const [done, copy] = useCopy();
-  return (
-    <div className="cmd" data-soon={soon}>
-      <pre>
-        <code>{text}</code>
-      </pre>
-      {soon ? (
-        <span className="cmd-soon">Soon</span>
-      ) : (
-        <button
-          type="button"
-          className="round round-small"
-          onClick={() => copy(text)}
-          aria-label={done ? "Copied" : "Copy"}
-          title={done ? "Copied" : "Copy"}
-        >
-          {done ? <Check /> : <Copy />}
-        </button>
-      )}
-    </div>
   );
 }
 

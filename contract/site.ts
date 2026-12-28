@@ -2,7 +2,13 @@
 export const GALLERY_URL = "https://biogl.github.io/ui/";
 
 /** The pages that are not a component, and their titles: the gallery and lab build both read this. */
-export const SITE_PAGES = { components: "Components", brand: "Brand", privacy: "Privacy Policy", terms: "Terms of Use" } as const;
+export const SITE_PAGES = {
+  components: "Components",
+  brand: "Brand",
+  mcp: "MCP",
+  privacy: "Privacy Policy",
+  terms: "Terms of Use",
+} as const;
 
 /** The page of one component in the gallery. */
 export const componentUrl = (name: string): string => `${GALLERY_URL}components/${name}/`;

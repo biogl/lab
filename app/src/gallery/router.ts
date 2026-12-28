@@ -8,6 +8,7 @@ export type Route =
   | { page: "components" }
   | { page: "component"; name: string }
   | { page: "brand" }
+  | { page: "mcp" }
   | { page: "privacy" }
   | { page: "terms" }
   | { page: "missing" };
@@ -18,7 +19,8 @@ export function parse(pathname: string): Route {
   if (parts.length === 0) return { page: "home" };
   if (parts[0] === "components" && parts.length === 1) return { page: "components" };
   if (parts[0] === "components" && parts.length === 2) return { page: "component", name: parts[1] };
-  if (parts.length === 1 && (parts[0] === "brand" || parts[0] === "privacy" || parts[0] === "terms")) return { page: parts[0] };
+  if (parts.length === 1 && (parts[0] === "brand" || parts[0] === "mcp" || parts[0] === "privacy" || parts[0] === "terms"))
+    return { page: parts[0] };
   return { page: "missing" };
 }
 

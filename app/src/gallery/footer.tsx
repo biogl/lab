@@ -13,7 +13,10 @@ const COLS: Col[] = [
   },
   {
     title: "Library",
-    links: [{ label: "Brand", to: "/brand" }],
+    links: [
+      { label: "MCP", to: "/mcp" },
+      { label: "Brand", to: "/brand" },
+    ],
   },
   {
     title: "Open source",

@@ -1620,10 +1620,14 @@ html {
 /* The component sheet: one large rounded panel (the stage, and an inset card on its right), then the
    docs. In dark the card is a step lighter than the stage; in light it is the page white on a grey
    stage. Both are ringed. */
-.fiche {
+.fiche,
+.mcp {
   --sheet: color-mix(in srgb, var(--ink-c) 9%, var(--bg));
   --card: color-mix(in srgb, var(--ink-c) 11%, var(--bg));
   --ring: inset 0 0 0 1px var(--ink-10);
+}
+
+.fiche {
   flex: 1;
   width: 100%;
   max-width: calc(var(--content) + 2 * var(--page-pad));
@@ -1631,7 +1635,8 @@ html {
   padding: clamp(7rem, 6rem + 2vw, 8rem) var(--page-pad) var(--s-24);
 }
 
-:root[data-theme="light"] .fiche {
+:root[data-theme="light"] .fiche,
+:root[data-theme="light"] .mcp {
   --sheet: color-mix(in srgb, var(--ink-c) 6%, var(--bg));
   --card: var(--bg);
 }
@@ -1773,6 +1778,14 @@ html {
   height: var(--s-6);
   padding: 0 var(--s-4);
   font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* four tabs stay on one line on the narrowest phones */
+@media (max-width: 22.5rem) {
+  .seg-small button {
+    padding: 0 var(--s-2);
+  }
 }
 
 /* the card: the name, the sentence, the settings as rows, the two copy buttons at the bottom */
@@ -2172,8 +2185,10 @@ html {
 
 .cmd pre {
   margin: 0;
+  /* long lines scroll beside the copy button, never under it */
+  margin-right: var(--s-12);
   overflow: auto;
-  padding: var(--s-4) var(--s-16) var(--s-4) var(--s-6);
+  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-6);
   font: 400 0.8125rem / 1.5rem var(--font-mono);
   color: var(--ink-80);
 }
