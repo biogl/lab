@@ -17,6 +17,9 @@ export async function snapshot(scene: HTMLElement, scale: number): Promise<Pictu
     Object.assign(clone.style, { color, fontFamily, fontSize, fontWeight });
     clone.setAttribute("width", String(width));
     clone.setAttribute("height", String(height));
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = await fonts(scene);
+    clone.prepend(style);
     return { image: await load(new XMLSerializer().serializeToString(clone)), width, height };
   }
   const { width, height } = size(scene);
@@ -24,7 +27,7 @@ export async function snapshot(scene: HTMLElement, scale: number): Promise<Pictu
   // WebKit loses the shadows inside a box when it enlarges an image: the copy is laid out large instead.
   const zoom = (await flipsShadows) && /box-shadow:[^;]*inset/.test(copy) ? scale : 1;
   const inner = zoom === 1 ? copy : `<div xmlns="http://www.w3.org/1999/xhtml" style="zoom:${zoom}">${copy}</div>`;
-  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * zoom}" height="${height * zoom}"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * zoom}" height="${height * zoom}"><style>${await fonts(scene)}</style><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
   return { image: await load(markup), width, height };
 }
 
@@ -32,6 +35,26 @@ const size = (e: Element) => {
   const { width, height } = e.getBoundingClientRect();
   return { width, height };
 };
+
+const inter = {
+  normal: () => import("./fonts/inter.woff2?inline"),
+  italic: () => import("./fonts/inter-italic.woff2?inline"),
+};
+
+/** The preview's own Inter, for an svg read as an image: it sees none of the fonts of the page. */
+async function fonts(scene: Element): Promise<string> {
+  const used = new Set<keyof typeof inter>();
+  for (const e of scene.querySelectorAll("*")) {
+    if (!e.textContent?.trim()) continue;
+    const { fontFamily, fontStyle } = getComputedStyle(e);
+    if (/\bInter\b/.test(fontFamily)) used.add(fontStyle === "italic" ? "italic" : "normal");
+  }
+  const faces = [...used].map(
+    async (style) =>
+      `@font-face{font-family:Inter;font-weight:400 700;font-style:${style};src:url("${(await inter[style]()).default}") format("woff2")}`,
+  );
+  return (await Promise.all(faces)).join("");
+}
 
 /** An svg as an image. From a data: address: a blob: one would stop the canvas from being read. */
 async function load(markup: string): Promise<HTMLImageElement> {

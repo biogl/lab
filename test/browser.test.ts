@@ -7,6 +7,9 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { webkit } from "playwright";
+import { createServer } from "vite";
+import { viteConfig } from "../vite/config.ts";
 
 const here = import.meta.dirname;
 const lab = join(here, "..", "cli", "index.ts");
@@ -71,4 +74,22 @@ test("lab pack refuses a component the browsers refuse", options, () => {
   assert.equal(error.code, "E_PACK");
   assert.match(error.detail, /E_BROWSER_EMPTY/);
   assert.ok(!existsSync(join(base, "ui", "slider")));
+});
+
+test("a preview brings its own Inter, upright and italic", options, async () => {
+  const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
+  await server.listen();
+  const browser = await webkit.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${server.resolvedUrls!.local[0]}frame.html?s=helix-unzip`);
+    const faces = await page.evaluate(async () => {
+      const found = [...(await document.fonts.load("500 14px Inter")), ...(await document.fonts.load("italic 500 14px Inter"))];
+      return found.map((f) => `${f.style} ${f.status}`);
+    });
+    assert.deepEqual(faces, ["normal loaded", "italic loaded"]);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
 });

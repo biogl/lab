@@ -1,3 +1,21 @@
+/* The components ask for Inter. Without these two, a preview would use the Inter of the visitor's machine:
+   another font when there is none, and sometimes the italic when both files are installed. */
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url("./fonts/inter-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: block;
+}
+
 html,
 body,
 #stage {
