@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The site has a page about MCP: how to let an agent find a component and add it.
+
+### Changed
+
+- The link preview of a component shows it twice as large.
+
 ## [0.4.6] - 2026-12-28
 
 ### Changed

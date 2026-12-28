@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fail, finish, say, type Args } from "../lib/output.ts";
 import { findComponents } from "../lib/components.ts";
 import { readComponent } from "../lib/read.ts";
-import { takePosters } from "../lib/posters.ts";
+import { takePosters, type PosterTarget } from "../lib/posters.ts";
 
 export async function record(args: Args): Promise<void> {
   const root = process.cwd();
@@ -24,8 +24,8 @@ export async function record(args: Args): Promise<void> {
   }
   const dir = join(root, "out", "posters");
   const targets = chosen.map((s) => {
-    const meta = readComponent(s.file, s.rel).exports.meta as { ground?: string } | undefined;
-    return { name: s.name, ground: meta?.ground === "dark" ? ("dark" as const) : ("light" as const) };
+    const { meta, scene } = readComponent(s.file, s.rel).exports as { meta?: { ground?: string }; scene?: PosterTarget["scene"] };
+    return { name: s.name, ground: meta?.ground === "dark" ? ("dark" as const) : ("light" as const), scene };
   });
   const taken = await takePosters(root, targets, dir);
   if (taken === null) fail(args, { code: "E_USAGE", detail: "No Chromium or Chrome found: pnpm exec playwright install chromium." });

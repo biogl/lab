@@ -1,5 +1,5 @@
 // The biogl site. Routes: / (home), /components (all), /components/:name (one),
-// /brand, /privacy, /terms, and the 404 for anything else; a crash shows the error screen (error.tsx).
+// /mcp, /brand, /privacy, /terms, and the 404 for anything else; a crash shows the error screen (error.tsx).
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Nav, type NavPage } from "./chrome.tsx";
@@ -10,6 +10,7 @@ import { Brand } from "./brand.tsx";
 import { Footer } from "./footer.tsx";
 import { Home } from "./home.tsx";
 import { List } from "./list.tsx";
+import { Mcp } from "./mcp.tsx";
 import { Missing, Privacy, Terms } from "./pages.tsx";
 import { Palette } from "./palette.tsx";
 import { useLocation, type Route } from "./router.ts";
@@ -61,6 +62,7 @@ function App() {
       {page === "home" && <Home />}
       {page === "components" && <List />}
       {page === "brand" && <Brand />}
+      {page === "mcp" && <Mcp />}
       {page === "privacy" && <Privacy />}
       {page === "terms" && <Terms />}
       <Footer />
