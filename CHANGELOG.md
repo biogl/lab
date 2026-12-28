@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-28
+
 ### Changed
 
 - The share video plays the demo slowly, once, and its end fades into its start: it loops like a GIF.
