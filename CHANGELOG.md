@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The link preview of a component shows it twice as large.
+- The link preview of a component shows it larger, at the same scale for all.
 
 ## [0.4.6] - 2026-12-28
 
