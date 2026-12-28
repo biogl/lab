@@ -39,11 +39,17 @@ export function Stage({ spec, View, query }: Props) {
           ground: groundOf(data.ground, spec),
           demo: spec.demo,
           ms: spec.meta?.duration ?? LIMITS.durationDefault,
+          pace: typeof data.pace === "number" ? data.pace : undefined,
           // at once, so that nothing of the first run (an observer, a loop) wakes up without its elements
           restart: () => flushSync(() => setRun((n) => n + 1)),
         };
+        let shown = -1;
+        const onProgress = (part: number) => {
+          const percent = Math.floor(part * 100);
+          if (percent !== shown) reply({ type: "biogl:capture-progress", percent: (shown = percent) });
+        };
         // Only the share popup needs it: the cards do not load it.
-        const picture = import("./capture.ts").then(({ capture }) => capture(data.kind, options));
+        const picture = import("./capture.ts").then(({ capture }) => capture(data.kind, { ...options, onProgress }));
         picture.then(
           (blob) => reply({ type: "biogl:captured", blob }),
           (error: Error) => reply({ type: "biogl:capture-failed", message: error.message }),

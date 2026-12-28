@@ -9,6 +9,8 @@ test("a callback that waits for a real frame runs at the first step of a held cl
   const window = {
     requestAnimationFrame: (cb: FrameRequestCallback) => (real.set(++last, cb), last),
     cancelAnimationFrame: (id: number) => void real.delete(id),
+    setTimeout,
+    clearTimeout,
   };
   Object.assign(globalThis, { window });
   installSteppableClock();
@@ -28,4 +30,11 @@ test("a callback that waits for a real frame runs at the first step of a held cl
   assert.equal(real.size, 1, "what still waits goes back to the real frames");
   for (const cb of real.values()) cb(0);
   assert.equal(seen.at(-1), "c");
+
+  const held = holdClock();
+  window.setTimeout(() => seen.push("timer"), 100);
+  assert.equal(stepClock(held + 99), 0, "a timer waits for the held clock");
+  assert.equal(stepClock(held + 101), 1);
+  assert.equal(seen.at(-1), "timer");
+  releaseClock();
 });

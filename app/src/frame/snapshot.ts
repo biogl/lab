@@ -21,7 +21,10 @@ export async function snapshot(scene: HTMLElement, scale: number): Promise<Pictu
   }
   const { width, height } = size(scene);
   const copy = new XMLSerializer().serializeToString(await styled(scene, scale));
-  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${copy}</foreignObject></svg>`;
+  // WebKit loses the shadows inside a box when it enlarges an image: the copy is laid out large instead.
+  const zoom = (await flipsShadows) && /box-shadow:[^;]*inset/.test(copy) ? scale : 1;
+  const inner = zoom === 1 ? copy : `<div xmlns="http://www.w3.org/1999/xhtml" style="zoom:${zoom}">${copy}</div>`;
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * zoom}" height="${height * zoom}"><foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
   return { image: await load(markup), width, height };
 }
 
@@ -92,7 +95,46 @@ function onlySvg(scene: Element): SVGSVGElement | null {
 // Logical sizes repeat the physical ones; animations are already in the computed values.
 const SKIP = /(^|-)(block|inline)(-|$)|^(animation|transition|-webkit-locale|cursor|pointer-events|will-change)/;
 
+/**
+ * The properties that ever differed on an element. A computed style has four hundred, and a video reads
+ * them for every element of every picture: after its first picture, an element is only asked for these
+ * and for the ones the page can set.
+ */
+const worth = { "": new WeakMap<Element, Set<string>>(), "::before": new WeakMap(), "::after": new WeakMap() };
+/** What scripts animate without naming it in a style sheet. */
+const ANIMATED = ["opacity", "transform", "translate", "scale", "rotate", "filter", "clip-path", "color", "background-color"];
+
+/** The rules for the parts of a native control (the thumb of a slider): no script can read their computed style. */
+const PART = /::(-webkit-|-moz-|placeholder)/;
+function controlParts(): { rules: string; variables: string[] } {
+  let rules = "";
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) if (rule instanceof CSSStyleRule && PART.test(rule.selectorText)) rules += rule.cssText;
+  }
+  return { rules, variables: [...new Set(rules.match(/--[\w-]+/g))] };
+}
+
+/** Every property that the style sheets, the inline styles and the attributes of a scene set. */
+function declared(scene: Element): Set<string> {
+  const names = new Set(ANIMATED);
+  const read = (rules: CSSRuleList) => {
+    for (const rule of rules) {
+      const { style, cssRules } = rule as CSSStyleRule;
+      if (style) for (const p of style) names.add(p);
+      if (cssRules) read(cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) read(sheet.cssRules);
+  for (const e of scene.querySelectorAll<HTMLElement>("*")) {
+    for (const p of e.style ?? []) names.add(p);
+    for (const p of e.getAttributeNames()) names.add(p);
+  }
+  return names;
+}
+
 async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
+  const settable = declared(scene);
+  const parts = controlParts();
   const upsideDown = await (flipsShadows ??= shadowsFlip());
 
   // A native control (input, select...) starts from its own plain self: naming its border or its
@@ -116,16 +158,25 @@ async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
     return { start, text: control ? "" : "all:initial;" };
   };
 
-  const css = async (s: CSSStyleDeclaration, of?: Element) => {
-    const { start, text } = startOf(of);
+  const css = async (s: CSSStyleDeclaration, of: Element, part: keyof typeof worth = "") => {
+    const { start, text } = startOf(part ? undefined : of);
+    const known = worth[part].get(of);
+    const differ = known ?? new Set<string>();
+    if (!known) worth[part].set(of, differ);
     let out = text;
-    for (const [p, before] of start) {
+    for (const p of known ? new Set([...known, ...settable]) : start.keys()) {
+      const before = start.get(p);
+      if (before === undefined) continue;
       let value = s.getPropertyValue(p);
       if (!value || value === before) continue;
+      differ.add(p);
       // the ring around what has the focus is for a hand, not for a picture
       if (p.startsWith("outline") && of === document.activeElement) continue;
-      if (upsideDown && /^(box|text)-shadow$/.test(p)) value = flipShadow(value);
+      if (upsideDown && /^(box|text)-shadow$/.test(p)) value = flipShadow(turned.has(of) ? withoutInset(value) : value);
       out += `${p}:${value.includes("url(") ? await embedded(value) : value};`;
+    }
+    if (!part && of.matches("input, textarea, progress, meter")) {
+      for (const name of parts.variables) out += `${name}:${s.getPropertyValue(name)};`;
     }
     // "0px 0px" is what an empty div gives too, but there it means its middle: an svg part turned around
     // the corner of its drawing would turn around its center.
@@ -133,8 +184,13 @@ async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
     return out;
   };
 
+  // boxes that are not upright, themselves or by a parent
+  const turned = new WeakSet<Element>();
+
   const copy = async (from: Element): Promise<Element> => {
     const s = getComputedStyle(from);
+    const { b, c } = new DOMMatrixReadOnly(s.transform);
+    if (b || c || (from.parentElement && turned.has(from.parentElement))) turned.add(from);
     let to: Element;
     if (from instanceof HTMLCanvasElement) {
       to = document.createElement("img");
@@ -188,13 +244,19 @@ async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
     const s = getComputedStyle(of, which);
     if (!s.content || s.content === "none" || s.content === "normal") return null;
     const span = document.createElement("span");
-    span.setAttribute("style", await css(s));
+    span.setAttribute("style", await css(s, of, which));
     span.style.removeProperty("content");
     span.textContent = /^(["'])([\s\S]*)\1$/.exec(s.content)?.[2] ?? "";
     return span;
   };
 
-  return (await copy(scene)) as HTMLElement;
+  const whole = (await copy(scene)) as HTMLElement;
+  if (parts.rules) {
+    const style = document.createElement("style");
+    style.textContent = parts.rules;
+    whole.prepend(style);
+  }
+  return whole;
 }
 
 let flipsShadows: Promise<boolean> | undefined;
@@ -215,6 +277,13 @@ async function shadowsFlip(): Promise<boolean> {
 /** "rgb(0, 0, 0) 0px 12px 32px 0px" with its second length, the way down, turned around. */
 const flipShadow = (value: string) =>
   value.replace(/(-?[\d.]+px) (-?[\d.]+)px((?: -?[\d.]+px)*)/g, (_, x, y, rest) => `${x} ${-y}px${rest}`);
+
+/** WebKit also puts the shadows inside a turned box in the wrong place: better none than a stain. */
+const withoutInset = (value: string) =>
+  value
+    .split(/,(?![^(]*\))/)
+    .filter((shadow) => !shadow.includes("inset"))
+    .join(",") || "none";
 
 /** A style value with the files it points to written into it. A link inside the page (#id) stays one. */
 async function embedded(value: string): Promise<string> {

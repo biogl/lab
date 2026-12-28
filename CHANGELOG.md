@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The share video plays the demo slowly, once, and its end fades into its start: it loops like a GIF.
+- On a computer, the share popup makes the video behind the image, and shows how far it is.
+
+### Fixed
+
+- In the share video, what a component does after a delay comes at its time.
+- Making the share video reads fewer styles.
+- In the share image and video, a native slider keeps the look the component gives its thumb.
+- In Safari, shadows inside a box are right in the share image and video.
+
 ## [0.4.5] - 2026-12-27
 
 ### Fixed
