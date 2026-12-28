@@ -193,6 +193,8 @@ async function styled(scene: HTMLElement, scale: number): Promise<HTMLElement> {
       let value = s.getPropertyValue(p);
       if (!value || value === before) continue;
       differ.add(p);
+      // it repeats the color of the text: named, a placeholder would take it instead of its own
+      if (p === "-webkit-text-fill-color" && value === s.color) continue;
       // the ring around what has the focus is for a hand, not for a picture
       if (p.startsWith("outline") && of === document.activeElement) continue;
       if (upsideDown && /^(box|text)-shadow$/.test(p)) value = flipShadow(turned.has(of) ? withoutInset(value) : value);
