@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-29
+
 ### Fixed
 
 - A component with a form works on the site: its preview now hears the form being submitted. Nothing is sent, the preview's policy forbids it.
@@ -155,7 +157,8 @@ First version.
 - Browser checks in Chromium and WebKit.
 - The gallery, and the frame that runs each component in isolation.
 
-[Unreleased]: https://github.com/biogl/lab/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/biogl/lab/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/biogl/lab/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/biogl/lab/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/biogl/lab/compare/v0.4.6...v0.5.0
 [0.4.6]: https://github.com/biogl/lab/compare/v0.4.5...v0.4.6
