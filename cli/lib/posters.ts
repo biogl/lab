@@ -16,9 +16,9 @@ const PAGES = 4;
 type Size = { width: number; height: number };
 export type PosterTarget = { name: string; ground: Ground; scene?: Size };
 
-/** A link preview is seen small, so the component fills nine tenths of it, up to three times its size. */
-export const posterScale = (scene: Size): number =>
-  Math.max(1, Math.min(3, (0.9 * POSTER.width) / scene.width, (0.9 * POSTER.height) / scene.height));
+/** A link preview is seen small, so it is enlarged. By the same amount for every component, so that they keep
+ * their proportions side by side: 1.55 is what a full scene (404 px high) leaves room for. Only a larger one gets less. */
+export const posterScale = (scene: Size): number => Math.min(1.55, POSTER.width / scene.width, POSTER.height / scene.height);
 
 /** Where the frames come from: the dev server on the sources (lab record), or the built frames
  * (lab build, which runs in production mode, where the dev server does not render). */

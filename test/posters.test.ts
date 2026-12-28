@@ -1,20 +1,13 @@
-// How much a poster enlarges a component: enough to be seen small, never past its edges.
+// How much a poster enlarges a component: the same for all, unless it would not fit.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { POSTER, posterScale } from "../cli/lib/posters.ts";
 
-test("a component fits in its poster, up to three times its size", () => {
-  assert.equal(posterScale({ width: 160, height: 160 }), 3);
-  for (const scene of [
-    { width: 480, height: 320 },
-    { width: 320, height: 400 },
-    { width: 900, height: 200 },
-  ]) {
-    const scale = posterScale(scene);
-    assert.ok(scale > 1 && scene.width * scale <= POSTER.width && scene.height * scale <= POSTER.height);
-  }
+test("components are enlarged by the same amount, whatever the height of their scene", () => {
+  for (const height of [300, 350, 404]) assert.equal(posterScale({ width: 458, height }), 1.55);
 });
 
-test("a component larger than its poster is not shrunk", () => {
-  assert.equal(posterScale({ width: 1472, height: 800 }), 1);
+test("a component larger than its poster is made to fit", () => {
+  const scale = posterScale({ width: 1472, height: 800 });
+  assert.ok(1472 * scale <= POSTER.width && 800 * scale <= POSTER.height);
 });
