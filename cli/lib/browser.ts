@@ -291,8 +291,8 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
         new Promise<string>((done) => {
           const log = (window as any).__biogl as any[];
           const from = log.length;
-          // at the pace the demo is written: the slow one of the share popup shows nothing more
-          postMessage({ type: "biogl:capture", id: kind, kind, pace: 1 }, "*");
+          // at the pace the demo is written, with a third of the pictures: the share popup's own video shows nothing more
+          postMessage({ type: "biogl:capture", id: kind, kind, pace: 1, fps: 10 }, "*");
           const wait = setInterval(() => {
             const m = log.slice(from).find((m) => m?.type === "biogl:captured" || m?.type === "biogl:capture-failed");
             if (m) {
@@ -311,8 +311,12 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
               });
             }
           }, 50);
-          // a video takes ten seconds on a laptop, and several times that on a small machine in CI
-          setTimeout(() => (clearInterval(wait), done("timed out")), 90000);
+          // a video takes ten seconds on a laptop, and up to twenty times that on a small machine in CI
+          setTimeout(() => {
+            clearInterval(wait);
+            const { percent = 0 } = log.slice(from).findLast((m) => m?.type === "biogl:capture-progress") ?? {};
+            done(`timed out at ${percent} %`);
+          }, 240000);
         }),
       [kind, ink >= MIN_INK] as const,
     );

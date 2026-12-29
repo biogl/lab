@@ -28,6 +28,8 @@ export type CaptureOptions = {
   ms: number;
   /** How many times slower than written the demo is played. */
   pace?: number;
+  /** Pictures per second. */
+  fps?: number;
   restart: () => void;
   /** Hears how far the video is, from 0 to 1. */
   onProgress?: (part: number) => void;
@@ -72,7 +74,8 @@ export async function capture(kind: CaptureKind, o: CaptureOptions): Promise<Blo
 
   // The demo is played once to know all the room it takes, then again from the start.
   const first = slowly(o);
-  box = await room(scene, first.hand, first.ms);
+  const fps = o.fps ?? FPS;
+  box = await room(scene, first.hand, first.ms, fps);
   o.restart();
   await new Promise((done) => setTimeout(done, 400));
   const { hand, ms } = slowly(o);
@@ -83,15 +86,15 @@ export async function capture(kind: CaptureKind, o: CaptureOptions): Promise<Blo
     o.onProgress?.(t / ms);
     await draw();
     if (t === 0) opening.getContext("2d")!.drawImage(out, 0, 0);
-    ctx.globalAlpha = Math.max(0, 1 - (ms - 1000 / FPS - t) / FADE);
+    ctx.globalAlpha = Math.max(0, 1 - (ms - 1000 / fps - t) / FADE);
     ctx.drawImage(opening, 0, 0);
     ctx.globalAlpha = 1;
   };
   if ("VideoEncoder" in window) {
     const codec = await firstCodec();
-    if (codec) return fastVideo(out, picture, hand, ms, codec);
+    if (codec) return fastVideo(out, picture, hand, ms, fps, codec);
   }
-  return realTimeVideo(out, picture, hand, ms);
+  return realTimeVideo(out, picture, hand, ms, fps);
 }
 
 /** Moves the demo to a time of the video, and says whether the hand did something. */
@@ -118,7 +121,14 @@ async function firstCodec(): Promise<string | null> {
   return null;
 }
 
-async function fastVideo(out: HTMLCanvasElement, draw: (t: number) => Promise<void>, hand: Hand, ms: number, codec: string): Promise<Blob> {
+async function fastVideo(
+  out: HTMLCanvasElement,
+  draw: (t: number) => Promise<void>,
+  hand: Hand,
+  ms: number,
+  fps: number,
+  codec: string,
+): Promise<Blob> {
   const samples: Sample[] = [];
   let avcC: Uint8Array | null = null;
   let failed: Error | null = null;
@@ -137,25 +147,25 @@ async function fastVideo(out: HTMLCanvasElement, draw: (t: number) => Promise<vo
     width: CARD.width,
     height: CARD.height,
     bitrate: 8_000_000,
-    framerate: FPS,
+    framerate: fps,
     avc: { format: "avc" },
   };
   const fast: VideoEncoderConfig = { ...config, hardwareAcceleration: "prefer-hardware" };
   const { supported } = await VideoEncoder.isConfigSupported(fast).catch(() => ({ supported: false }));
   encoder.configure(supported ? fast : config);
 
-  const frames = Math.round((ms / 1000) * FPS);
+  const frames = Math.round((ms / 1000) * fps);
   const time = holdTime();
   let quiet = 0;
   try {
     for (let k = 0; k < frames; k++) {
-      const t = (k * 1000) / FPS;
+      const t = (k * 1000) / fps;
       const moved = await time.step(t, hand);
       // while nothing moves the last picture is still true, except under the fade
       quiet = moved ? 0 : quiet + 1;
-      if (k < 2 || quiet < 3 || t > ms - FADE - 1000 / FPS) await draw(t);
-      const frame = new VideoFrame(out, { timestamp: Math.round((k * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
-      encoder.encode(frame, { keyFrame: k % (FPS * 2) === 0 });
+      if (k < 2 || quiet < 3 || t > ms - FADE - 1000 / fps) await draw(t);
+      const frame = new VideoFrame(out, { timestamp: Math.round((k * 1e6) / fps), duration: Math.round(1e6 / fps) });
+      encoder.encode(frame, { keyFrame: k % (fps * 2) === 0 });
       frame.close();
       if (encoder.encodeQueueSize > 4) await new Promise((r) => encoder.addEventListener("dequeue", r, { once: true }));
       if (failed) throw failed;
@@ -167,13 +177,19 @@ async function fastVideo(out: HTMLCanvasElement, draw: (t: number) => Promise<vo
   }
   if (failed) throw failed;
   if (!avcC) throw new Error("The encoder gave no H.264 description.");
-  return mp4(samples, avcC, CARD.width, CARD.height, FPS);
+  return mp4(samples, avcC, CARD.width, CARD.height, fps);
 }
 
-async function realTimeVideo(out: HTMLCanvasElement, draw: (t: number) => Promise<void>, hand: Hand, ms: number): Promise<Blob> {
+async function realTimeVideo(
+  out: HTMLCanvasElement,
+  draw: (t: number) => Promise<void>,
+  hand: Hand,
+  ms: number,
+  fps: number,
+): Promise<Blob> {
   const type = MOTION.find((t) => MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error("This browser cannot record video.");
-  const recorder = new MediaRecorder(out.captureStream(FPS), { mimeType: type, videoBitsPerSecond: 8_000_000 });
+  const recorder = new MediaRecorder(out.captureStream(fps), { mimeType: type, videoBitsPerSecond: 8_000_000 });
   const parts: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
   const stopped = new Promise<void>((done) => (recorder.onstop = () => done()));
@@ -287,15 +303,15 @@ async function drawn(scene: HTMLElement): Promise<Box | null> {
 }
 
 /** The part of the scene the component takes over its whole demo. */
-async function room(scene: HTMLElement, hand: Hand, ms: number): Promise<Box | null> {
+async function room(scene: HTMLElement, hand: Hand, ms: number, fps: number): Promise<Box | null> {
   const time = holdTime();
-  const frames = Math.round((ms / 1000) * FPS);
+  const frames = Math.round((ms / 1000) * fps);
   const every = Math.max(1, Math.round(frames / LOOKS));
   let all: Box | null = null;
   let moved = true;
   try {
     for (let k = 0; k < frames; k++) {
-      if (await time.step((k * 1000) / FPS, hand)) moved = true;
+      if (await time.step((k * 1000) / fps, hand)) moved = true;
       if (k % every || !moved) continue;
       moved = false;
       const box = await drawn(scene);

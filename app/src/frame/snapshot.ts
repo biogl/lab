@@ -96,15 +96,22 @@ function paints(e: Element): boolean {
 const alters = (s: CSSStyleDeclaration) =>
   s.opacity !== "1" || s.filter !== "none" || s.transform !== "none" || s.clipPath !== "none" || parseFloat(s.borderTopLeftRadius) > 0;
 
-/** The canvas, when the scene is nothing but one: wrappers around it that show nothing do not count. */
+/** The canvas, when the scene is nothing but one: a style sheet, and wrappers that show nothing, do not count. */
 function onlyCanvas(scene: Element): HTMLCanvasElement | null {
   const found = scene.querySelectorAll("canvas");
-  if (found.length !== 1 || scene.textContent?.trim()) return null;
+  if (found.length !== 1) return null;
+  const [canvas] = found;
   for (const e of scene.querySelectorAll("*")) {
-    if (e === found[0] ? paints(e) : !(e instanceof HTMLDivElement) || paints(e)) return null;
+    if (e instanceof HTMLStyleElement) continue;
+    if ([...e.childNodes].some((n) => n instanceof Text && n.data.trim())) return null;
+    if (e !== canvas && !(e instanceof HTMLDivElement)) return null;
+    if (paints(e) || drawn(e, "::before") || drawn(e, "::after")) return null;
   }
-  return found[0];
+  return canvas;
 }
+
+/** Whether a style sheet adds a box before or after the content of an element. */
+const drawn = (e: Element, pseudo: string) => !/^(none|normal)$/.test(getComputedStyle(e, pseudo).content);
 
 /** The svg, when it is all the component is and carries its own look: no style sheet, no CSS animation. */
 function onlySvg(scene: Element): SVGSVGElement | null {
