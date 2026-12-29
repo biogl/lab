@@ -40,6 +40,7 @@ export function Stage({ spec, View, query }: Props) {
           demo: spec.demo,
           ms: spec.meta?.duration ?? LIMITS.durationDefault,
           pace: typeof data.pace === "number" ? data.pace : undefined,
+          fps: typeof data.fps === "number" ? data.fps : undefined,
           // at once, so that nothing of the first run (an observer, a loop) wakes up without its elements
           restart: () => flushSync(() => setRun((n) => n + 1)),
         };
