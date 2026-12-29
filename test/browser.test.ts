@@ -77,6 +77,31 @@ test("lab pack refuses a component the browsers refuse", options, () => {
   assert.ok(!existsSync(join(base, "ui", "slider")));
 });
 
+test("a still preview shows an entrance at its end, and a loop at its start", options, async () => {
+  const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
+  await server.listen();
+  const browser = await webkit.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${server.resolvedUrls!.local[0]}frame.html?s=helix-unzip&still=1`);
+    await page.waitForSelector(".scene *");
+    const shown = await page.evaluate(async () => {
+      const scene = document.querySelector(".scene")!;
+      scene.insertAdjacentHTML(
+        "beforeend",
+        `<style>@keyframes t-in { from { opacity: 0.2 } } @keyframes t-loop { from { opacity: 0.5 } }</style>
+        <i id="once" style="animation: t-in 1s"></i><i id="loop" style="animation: t-loop 1s infinite"></i>`,
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      return ["once", "loop"].map((id) => getComputedStyle(document.getElementById(id)!).opacity);
+    });
+    assert.deepEqual(shown, ["1", "0.5"]);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test("a share card takes a lone canvas as it is, with or without a style sheet", options, async () => {
   const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
   await server.listen();
