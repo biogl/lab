@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The share video of a component drawn on one canvas is made about twice as fast: its style sheet no longer sends each picture through a PNG.
+
 ## [0.5.2] - 2026-12-29
 
 ### Fixed

@@ -77,6 +77,51 @@ test("lab pack refuses a component the browsers refuse", options, () => {
   assert.ok(!existsSync(join(base, "ui", "slider")));
 });
 
+test("a share card takes a lone canvas as it is, with or without a style sheet", options, async () => {
+  const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
+  await server.listen();
+  const browser = await webkit.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${server.resolvedUrls!.local[0]}frame.html?s=helix-unzip&share=1`);
+    await page.waitForSelector(".scene *");
+    const written = await page.evaluate(async () => {
+      let count = 0;
+      const write = HTMLCanvasElement.prototype.toDataURL;
+      HTMLCanvasElement.prototype.toDataURL = function (...args) {
+        count++;
+        return write.apply(this, args);
+      };
+      const scene = document.querySelector(".scene")!;
+      const capture = async (html: string) => {
+        count = 0;
+        scene.innerHTML = html;
+        scene.querySelector("canvas")!.getContext("2d")!.fillRect(0, 0, 99, 99);
+        await new Promise<void>((done) => {
+          const hear = ({ data }: MessageEvent) => {
+            if (!/^biogl:captur(ed|e-failed)$/.test(data?.type)) return;
+            removeEventListener("message", hear);
+            done();
+          };
+          addEventListener("message", hear);
+          postMessage({ type: "biogl:capture", id: "image", kind: "image" }, "*");
+        });
+        return count > 0;
+      };
+      const canvas = `<canvas width="200" height="100"></canvas>`;
+      return [
+        await capture(`<div><style>.t{color:red}</style>${canvas}</div>`),
+        // a box added by the style sheet is part of the picture: the canvas alone would lose it
+        await capture(`<div class="t"><style>.t::before{content:"";display:block;height:9px;background:red}</style>${canvas}</div>`),
+      ];
+    });
+    assert.deepEqual(written, [false, true]);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test("a preview brings its own Inter, upright and italic", options, async () => {
   const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
   await server.listen();
