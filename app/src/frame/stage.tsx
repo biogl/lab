@@ -1,6 +1,6 @@
 // The stage holds the component. Params start from the URL, then change live by postMessage
 // from the parent only, so the iframe never reloads on each step.
-import { Component as ReactComponent, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Component as ReactComponent, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { caption, cleanParam, paramValue, type Component } from "../shared/types.ts";
 import { pressKey } from "./keys.ts";
@@ -76,6 +76,19 @@ export function Stage({ spec, View, query }: Props) {
     window.parent.postMessage({ type: "biogl:ready", name: spec.name }, "*");
     return () => window.removeEventListener("message", onMessage);
   }, [spec]);
+
+  // A still preview pauses every animation at its first picture. An entrance would stay there, half shown:
+  // what has an end goes to its end, and a loop waits at its start.
+  useLayoutEffect(() => {
+    if (!still) return;
+    const finish = () => {
+      for (const a of document.getAnimations())
+        if (a instanceof CSSAnimation && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+    };
+    finish();
+    document.addEventListener("animationstart", finish);
+    return () => document.removeEventListener("animationstart", finish);
+  }, [still]);
 
   // After a click on a button, the arrows are still for the main control. Chrome leaves them on the button,
   // Safari gives the focus to nothing.

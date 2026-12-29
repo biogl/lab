@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- In the grid, an animation that plays once shows its end. It stayed on its first picture: the word of Bloom's button was 2 px too low.
+
 ## [0.5.2] - 2026-12-29
 
 ### Fixed
