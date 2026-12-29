@@ -311,8 +311,12 @@ async function checkOne(newPage: () => Promise<Page>, origin: string, t: Browser
               });
             }
           }, 50);
-          // a video takes ten seconds on a laptop, and several times that on a small machine in CI
-          setTimeout(() => (clearInterval(wait), done("timed out")), 90000);
+          // a video takes ten seconds on a laptop, and up to twenty times that on a small machine in CI
+          setTimeout(() => {
+            clearInterval(wait);
+            const { percent = 0 } = log.slice(from).findLast((m) => m?.type === "biogl:capture-progress") ?? {};
+            done(`timed out at ${percent} %`);
+          }, 240000);
         }),
       [kind, ink >= MIN_INK] as const,
     );

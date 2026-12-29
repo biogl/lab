@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The share video of a component drawn on one canvas is made about twice as fast: its style sheet no longer sends each picture through a PNG.
-- `lab check --browser` makes the share video with a third of its pictures, so a heavy component no longer times out on a machine without a graphics card. The video of the share popup stays the same.
+- `lab check --browser` makes the share video with a third of its pictures, and waits for it four minutes instead of one and a half: a heavy component passes on a machine without a graphics card. The video of the share popup stays the same.
 
 ## [0.5.2] - 2026-12-29
 
