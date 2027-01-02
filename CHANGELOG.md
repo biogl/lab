@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The share image waits for the end of an entrance. It was taken 0.6 s after the component opened, when a chart or a number could still be growing.
+- In Safari, the first share image of a component always has its text: it could be drawn before its font was ready.
+
 ## [0.5.3] - 2026-12-29
 
 ### Changed

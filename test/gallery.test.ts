@@ -48,6 +48,31 @@ export default function Pressed() {
 }
 `;
 
+// A bar that takes three seconds to grow: the share picture shows it grown.
+const GROWN = `import { useEffect, useRef } from "react";
+export const meta = { title: "Grown", gesture: "hover", tags: ["test"], author: "biogl", caption: "A bar that grows." };
+export const scene = { width: 400, height: 300 };
+export default function Grown() {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const start = performance.now();
+    let frame = requestAnimationFrame(function grow() {
+      const part = Math.min(1, (performance.now() - start) / 3000);
+      bar.current!.style.width = 300 * part + "px";
+      if (part < 1) frame = requestAnimationFrame(grow);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <div style={{ width: "100%", height: "100%", display: "grid", alignItems: "center" }}>
+      <div style={{ width: 300, height: 200, border: "1px solid #0f0" }}>
+        <div ref={bar} style={{ width: 0, height: 200, background: "#00f" }} />
+      </div>
+    </div>
+  );
+}
+`;
+
 let out = "";
 let server: PreviewServer;
 const site = `http://localhost:${PORT}/ui/`;
@@ -65,6 +90,7 @@ before(async () => {
   writeFileSync(join(root, "icon", "turned.tsx"), TURNED);
   mkdirSync(join(root, "button"));
   writeFileSync(join(root, "button", "pressed.tsx"), PRESSED);
+  writeFileSync(join(root, "button", "grown.tsx"), GROWN);
   const embedUrl = `${site}embed/`;
   await build(viteConfig("site", root, { base: "/ui/", embedUrl, embedVersion: "test", outDir: out }));
   await build(viteConfig("embed", root, { base: "/ui/embed/", embedUrl, outDir: join(out, "embed") }));
@@ -73,7 +99,7 @@ before(async () => {
     mkdirSync(join(out, "embed", `helix-${i}`));
     writeFileSync(join(out, "embed", `helix-${i}`, "index.html"), page);
   }
-  for (const name of ["turned", "pressed"]) {
+  for (const name of ["turned", "pressed", "grown"]) {
     mkdirSync(join(out, "embed", name));
     writeFileSync(join(out, "embed", name, "index.html"), page);
   }
@@ -187,20 +213,33 @@ test("a turned part of an svg keeps its place in the share picture", options, as
   await page.close();
 });
 
+test("the share picture waits for the end of an entrance", options, async () => {
+  const page = await open("components/grown", 1280);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const picture = page.locator(".share-media img");
+  await picture.waitFor();
+  const blue = await picture.evaluate(blueAcross);
+  assert.ok(Math.abs(blue - 900) < 12, `${blue} blue pixels`);
+  await page.close();
+});
+
+/** How many pixels are blue on a line across the component of a share picture. */
+async function blueAcross(img: HTMLImageElement): Promise<number> {
+  await img.decode();
+  const ctx = new OffscreenCanvas(img.naturalWidth, img.naturalHeight).getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
+  const { data } = ctx.getImageData(0, Math.round(img.naturalHeight * 0.41), img.naturalWidth, 1);
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] < 20 && data[i + 2] > 240) count++;
+  return count;
+}
+
 test("the share picture fills its card, and the demo plays in the video", options, async () => {
   const page = await open("components/pressed", 1280);
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const picture = page.locator(".share-media img");
   await picture.waitFor();
-  const blue = await picture.evaluate(async (img: HTMLImageElement) => {
-    await img.decode();
-    const ctx = new OffscreenCanvas(img.naturalWidth, img.naturalHeight).getContext("2d")!;
-    ctx.drawImage(img, 0, 0);
-    const { data } = ctx.getImageData(0, Math.round(img.naturalHeight * 0.41), img.naturalWidth, 1);
-    let count = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i] < 20 && data[i + 2] > 240) count++;
-    return count;
-  });
+  const blue = await picture.evaluate(blueAcross);
   // 240 px of blue beside the button, enlarged three times
   assert.ok(Math.abs(blue - 720) < 12, `${blue} blue pixels`);
   await page.getByRole("tab", { name: "Video" }).click();
