@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.4] - 2027-01-02
+
 ### Fixed
 
 - The share image waits for the end of an entrance. It was taken 0.6 s after the component opened, when a chart or a number could still be growing.
