@@ -31,6 +31,9 @@ export function forceReducedMotion(): void {
 // and requestAnimationFrame see only the time it is set to, and each step runs the frame callbacks once.
 // Outside a capture it changes nothing. Installed before the component loads, like the slow clock.
 let held: number | null = null;
+/** How far the clock was moved past real time: once released it goes on from there, and never goes back. */
+let ahead = 0;
+let realNow: () => number;
 let nextId = 1_000_000; // far from the browser's own, which code loaded earlier may still hold
 let realRaf: typeof requestAnimationFrame;
 let realCancel: typeof cancelAnimationFrame;
@@ -42,10 +45,10 @@ let realClear: typeof clearTimeout;
 const timers = new Map<number, { cb: () => void; at: number; every?: number; real?: ReturnType<typeof setTimeout> }>();
 
 export function installSteppableClock(): void {
-  const realNow = performance.now.bind(performance);
+  realNow = performance.now.bind(performance);
   realRaf = window.requestAnimationFrame.bind(window);
   realCancel = window.cancelAnimationFrame.bind(window);
-  performance.now = () => held ?? realNow();
+  performance.now = () => held ?? realNow() + ahead;
   window.requestAnimationFrame = (cb) => {
     const id = nextId++;
     waiting.set(id, { cb, real: held === null ? onRealFrame(id) : undefined });
@@ -97,7 +100,7 @@ function ring(id: number): void {
 }
 
 function onRealFrame(id: number): number {
-  return realRaf((t) => run(id, t));
+  return realRaf((t) => run(id, t + ahead));
 }
 
 function run(id: number, t: number): void {
@@ -129,6 +132,7 @@ export function stepClock(t: number): number {
 
 /** Lets the clock run again; what still waits goes back to the real frames and to real time. */
 export function releaseClock(): void {
+  if (held !== null) ahead = Math.max(ahead, held - realNow());
   held = null;
   for (const [id, call] of waiting) call.real = onRealFrame(id);
   for (const id of timers.keys()) onRealTime(id);

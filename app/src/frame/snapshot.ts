@@ -49,11 +49,34 @@ async function fonts(scene: Element): Promise<string> {
     const { fontFamily, fontStyle } = getComputedStyle(e);
     if (/\bInter\b/.test(fontFamily)) used.add(fontStyle === "italic" ? "italic" : "normal");
   }
-  const faces = [...used].map(
-    async (style) =>
-      `@font-face{font-family:Inter;font-weight:400 700;font-style:${style};src:url("${(await inter[style]()).default}") format("woff2")}`,
+  return (await Promise.all([...used].map((style) => (faces[style] ??= face(style))))).join("");
+}
+
+const faces: Partial<Record<keyof typeof inter, Promise<string>>> = {};
+
+/**
+ * WebKit says that an image is ready before the font inside it is: the first picture would have no text.
+ * A letter is drawn until it shows; the images that come next then have the font at once.
+ */
+async function face(style: keyof typeof inter): Promise<string> {
+  const rule = `@font-face{font-family:Inter;font-weight:400 700;font-style:${style};src:url("${(await inter[style]()).default}") format("woff2")}`;
+  const letter = await load(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><style>${rule}</style><text y="18" font-family="Inter" font-size="20" font-style="${style}">H</text></svg>`,
   );
-  return (await Promise.all(faces)).join("");
+  const c = document.createElement("canvas");
+  c.width = c.height = 20;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  const turn = new MessageChannel(); // not a timer: the clock may be held
+  for (const end = Date.now() + 1000; Date.now() < end;) {
+    g.drawImage(letter, 0, 0);
+    if (g.getImageData(0, 0, 20, 20).data.some((v) => v > 0)) break;
+    await new Promise((next) => {
+      turn.port1.onmessage = next;
+      turn.port2.postMessage(null);
+    });
+  }
+  turn.port1.close();
+  return rule;
 }
 
 /** An svg as an image. From a data: address: a blob: one would stop the canvas from being read. */

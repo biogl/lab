@@ -147,6 +147,37 @@ test("a share card takes a lone canvas as it is, with or without a style sheet",
   }
 });
 
+test("the first share image of a text shows it in WebKit", options, async () => {
+  const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
+  await server.listen();
+  const browser = await webkit.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${server.resolvedUrls!.local[0]}frame.html?s=helix-unzip&share=1`);
+    await page.waitForSelector(".scene *");
+    const red = await page.evaluate(async () => {
+      // without the letter spacing, WebKit has the font in time
+      const text = `<p style="margin:0;font:40px Inter;letter-spacing:-0.01em;color:#f00">Text</p>`;
+      document.querySelector(".scene")!.innerHTML = `<div style="width:200px;height:100px;background:#00f">${text}</div>`;
+      const blob = await new Promise<Blob>((done) => {
+        addEventListener("message", ({ data }) => data?.type === "biogl:captured" && done(data.blob));
+        postMessage({ type: "biogl:capture", id: "image", kind: "image" }, "*");
+      });
+      const image = await createImageBitmap(blob);
+      const g = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      g.drawImage(image, 0, 0);
+      const { data } = g.getImageData(0, 0, image.width, image.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) count++;
+      return count;
+    });
+    assert.ok(red > 1000, `${red} red pixels`);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test("a preview brings its own Inter, upright and italic", options, async () => {
   const server = await createServer(viteConfig("dev", join(here, "witness"), { port: 0 }));
   await server.listen();

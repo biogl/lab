@@ -46,6 +46,9 @@ const PACE = 2.5;
 const LEAD = 500;
 const TAIL = 900;
 const FADE = 500;
+/** Before an image, how far time runs ahead for an entrance to end, and how long that may really take, in ms. */
+const ENTRANCE = 8000;
+const PATIENCE = 1000;
 /** The pictures of the first look at a demo, the one that measures it. */
 const LOOKS = 40;
 const CODECS = ["avc1.42E028", "avc1.42002A", "avc1.4D0028", "avc1.640028"];
@@ -67,17 +70,29 @@ export async function capture(kind: CaptureKind, o: CaptureOptions): Promise<Blo
   };
 
   if (kind === "image") {
-    box = await drawn(scene);
-    await draw();
+    const time = holdTime();
+    try {
+      const start = Date.now();
+      // what never rests is taken on its way
+      for (let t = 0; t < ENTRANCE && Date.now() - start < PATIENCE; t += 1000 / FPS) await time.step(t, () => false);
+      box = await drawn(scene);
+      await draw();
+    } finally {
+      time.release();
+    }
     return new Promise((done, fail) => out.toBlob((b) => (b ? done(b) : fail(new Error("No image."))), "image/png"));
   }
 
-  // The demo is played once to know all the room it takes, then again from the start.
+  const again = () => {
+    o.restart();
+    return new Promise((done) => setTimeout(done, 400));
+  };
+  // The demo is played once to know all the room it takes, entrance included, then again from the start.
+  await again();
   const first = slowly(o);
   const fps = o.fps ?? FPS;
   box = await room(scene, first.hand, first.ms, fps);
-  o.restart();
-  await new Promise((done) => setTimeout(done, 400));
+  await again();
   const { hand, ms } = slowly(o);
   const opening = document.createElement("canvas");
   opening.width = CARD.width;

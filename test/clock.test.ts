@@ -36,5 +36,12 @@ test("a callback that waits for a real frame runs at the first step of a held cl
   assert.equal(stepClock(held + 99), 0, "a timer waits for the held clock");
   assert.equal(stepClock(held + 101), 1);
   assert.equal(seen.at(-1), "timer");
+
+  stepClock(held + 9000);
   releaseClock();
+  const after = performance.now();
+  assert.ok(after >= held + 9000, "time does not go back once the clock is released");
+  window.requestAnimationFrame((t) => seen.push(`d ${t >= after - 1000}`));
+  [...real.values()].at(-1)!(after - 9000);
+  assert.equal(seen.at(-1), "d true", "a real frame tells the same time");
 });
